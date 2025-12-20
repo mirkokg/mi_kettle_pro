@@ -12,6 +12,7 @@ from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 
 from bleak import BleakClient
 from bleak.backends.device import BLEDevice
+from homeassistant.components import bluetooth
 
 from homeassistant.core import HomeAssistant
 from ..utils import gen_entity_id
@@ -46,6 +47,8 @@ from ..const import (
     HEAT_INDEX,
     CONF_HEAT_TEMPERATURE,
     CONF_WARM_TEMPERATURE,
+    DEFAULT_HEAT_TEMPERATURE,
+    DEFAULT_WARM_TEMPERATURE,
     WARM_KEEP_DURATION,
     HEAT_MAINTENANCE_DURATION,
 )
@@ -65,7 +68,6 @@ class MiKettlePro:
         device_token: str,
         entry_id: str,
         poll_interval: int = 30,
-        bt_interface: str | None = None,
     ) -> None:
         """Initialize the Bluetooth manager."""
         self.hass = hass
@@ -74,7 +76,6 @@ class MiKettlePro:
         self.poll_interval = poll_interval
         self.entry_id = entry_id
         self.entry = self.hass.config_entries.async_get_entry(self.entry_id)
-        self.bt_interface = bt_interface
 
         # connection state
         self.ble_client = ble_client
@@ -125,8 +126,8 @@ class MiKettlePro:
         self._backoff_time = 1
 
         _LOGGER.debug(
-            "Initialized MiKettleBluetoothManager for device %s with interface: %s",
-            mac_address, self.bt_interface
+            "Initialized MiKettleBluetoothManager for device %s",
+            mac_address
         )
 
 
@@ -137,7 +138,6 @@ class MiKettlePro:
         self.device = BleakClient(self.ble_client,
                                   disconnected_callback=self._async_disconnect,
                                   timeout=self.poll_interval,
-                                  adapter=self.bt_interface,
                                 )
 
         await self.setup_services()
@@ -256,21 +256,27 @@ class MiKettlePro:
 
         self._connecting = True
         try:
+            self.ble_client = bluetooth.async_ble_device_from_address(
+                self.hass, self.mac_address, connectable=True
+            )
+            if not self.ble_client:
+                 _LOGGER.warning("Device %s not found in Home Assistant Bluetooth registry", self.mac_address)
+                 return
+
             ret = await self.async_initialize()
             if not ret:
-                _LOGGER.error("Failed to connect to device: async_initialize failed, device %s, interface [%s]",
-                         self.mac_address, self.bt_interface)
+                _LOGGER.error("Failed to connect to device: async_initialize failed, device %s",
+                         self.mac_address)
                 return
             # Perform authentication
             await self._async_device_login()
             self._connection_attempts = 0
             self._backoff_time = 1
-            _LOGGER.info("Successfully connected to device %s using interface %s",
-                        self.mac_address, self.bt_interface)
+            _LOGGER.info("Successfully connected to device %s", self.mac_address)
 
         except Exception as exc:
-            _LOGGER.error("Failed to connect to device %s using interface %s: %s",
-                         self.mac_address, self.bt_interface, exc)
+            _LOGGER.error("Failed to connect to device %s: %s",
+                         self.mac_address, exc)
             self._async_disconnect()
         finally:
             self._connecting = False
@@ -617,7 +623,7 @@ class MiKettlePro:
         _LOGGER.debug("write uuid: %s, data:%s", uuid, data.hex())
         if expect_value is not None:
             ret = bytes()
-            ret = await self.get_notification_data(uuid, 1, single_result=wait_single_result)
+            ret = await self.get_notification_data(uuid, 2.5, single_result=wait_single_result)
             if expect_value not in ret:
                 msg = f"Error Resp, Handle: {uuid}, Data: [{ret}], Need: [{binascii.hexlify(expect_value).decode("utf-8")}]"
                 _LOGGER.error(msg)
@@ -646,7 +652,7 @@ class MiKettlePro:
         self.is_login = False
         if not client:
             client = self.device
-        if client.is_connected:
+        if client and client.is_connected:
             self.hass.async_create_task(client.disconnect())
         self.status_data = {}
         self.received_data = {}
@@ -658,11 +664,15 @@ class MiKettlePro:
     async def _async_update_kettle_mode(self):
         """Update kettle configuration, get temperature settings"""
         try:
-            # Get heating temperature
-            heat_temperature = self.entry.options[CONF_HEAT_TEMPERATURE]
+            heat_temperature = self.entry.options.get(
+                CONF_HEAT_TEMPERATURE,
+                self.entry.data.get(CONF_HEAT_TEMPERATURE, DEFAULT_HEAT_TEMPERATURE)
+            )
 
-            # Get warming temperature
-            warm_temperature = self.entry.options[CONF_WARM_TEMPERATURE]
+            warm_temperature = self.entry.options.get(
+                CONF_WARM_TEMPERATURE,
+                self.entry.data.get(CONF_WARM_TEMPERATURE, DEFAULT_WARM_TEMPERATURE)
+            )
             _LOGGER.debug(
                 "get temperature from entity, heat: %s, warm: %s",
                 heat_temperature, warm_temperature

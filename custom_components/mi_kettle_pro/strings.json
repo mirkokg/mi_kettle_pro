@@ -5,7 +5,6 @@
         "title": "Configure Mi Kettle Pro",
         "description": "Enter your Mi Kettle Pro device details",
         "data": {
-          "bt_interface": "Bluetooth Adapter",
           "mac": "MAC Address",
           "device_token": "Device Token",
           "device_name": "Device Name",
@@ -36,7 +35,6 @@
         "title": "Mi Kettle Pro Options",
         "description": "Configure device options",
         "data": {
-          "bt_interface": "Bluetooth Adapter",
           "device_token": "Device Token",
           "poll_interval": "Poll Interval (seconds)",
           "temperature_unit": "Temperature Unit",

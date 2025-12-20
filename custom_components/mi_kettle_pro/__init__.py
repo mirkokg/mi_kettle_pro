@@ -37,7 +37,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         device_manager = MiKettleProManager(
             hass=hass,
             entry=entry,
-            conn_type=entry.data.get(CONNECTION_TYPE, "ble")
+            conn_type="ble"
         )
         if await device_manager.async_setup():
             # Store Device manager

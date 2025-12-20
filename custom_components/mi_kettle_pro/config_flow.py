@@ -18,10 +18,8 @@ from homeassistant.const import CONF_MAC
 from homeassistant.core import callback
 from homeassistant.helpers import config_validation as cv
 
-from .device_helpers import BT_MULTI_SELECT, DEFAULT_BT_INTERFACE
 from .const import (
     DOMAIN,
-    CONF_BT_INTERFACE,
     CONF_DEVICE_NAME,
     CONF_DEVICE_TOKEN,
     CONF_POLL_INTERVAL,
@@ -39,10 +37,6 @@ from .const import (
 
 STEP_USER_DATA_SCHEMA = vol.Schema(
     {
-        vol.Required(
-            CONF_BT_INTERFACE,
-            default=[DEFAULT_BT_INTERFACE],
-        ): cv.multi_select(BT_MULTI_SELECT),
         vol.Required(CONF_MAC): str,
         vol.Required(CONF_DEVICE_TOKEN): str,
         vol.Required(CONF_DEVICE_NAME, default=DEFAULT_DEVICE_NAME): str,
@@ -69,10 +63,6 @@ STEP_USER_DATA_SCHEMA = vol.Schema(
         vol.Optional(
             CONF_POLL_INTERVAL, default=DEFAULT_POLL_INTERVAL
         ): vol.All(vol.Coerce(int), vol.Range(min=10, max=300)),
-        # vol.Optional(
-        #     CONF_TEMPERATURE_UNIT,
-        #     default=DEFAULT_TEMPERATURE_UNIT
-        # ): vol.In(TEMPERATURE_UNITS),
     }
 )
 
@@ -114,11 +104,8 @@ class MiKettleProConfigFlow(ConfigFlow, domain=DOMAIN):
 
         if user_input is not None:
             # Validate the input
-            bt_interface = user_input[CONF_BT_INTERFACE]
             mac = user_input[CONF_MAC].replace(":", "").replace("-", "").upper()
-            if len(bt_interface) == 0:
-                errors["base"] = "Please configure Bluetooth Interface"
-            elif len(mac) != 12:
+            if len(mac) != 12:
                 errors["base"] = "invalid_mac_format"
             elif not validate_device_token(user_input[CONF_DEVICE_TOKEN]):
                 errors["base"] = "invalid_device_token_format"
@@ -169,10 +156,7 @@ class MiKettleProOptionsFlow(OptionsFlow):
 
         if user_input is not None:
             # Validate the input
-            bt_interface = user_input[CONF_BT_INTERFACE]
-            if len(bt_interface) == 0:
-                errors["base"] = "Please configure Bluetooth Interface"
-            elif (
+            if (
                 user_input[CONF_POLL_INTERVAL] < 10
                 or user_input[CONF_POLL_INTERVAL] > 300
             ):
@@ -189,19 +173,8 @@ class MiKettleProOptionsFlow(OptionsFlow):
                 # Update the options
                 return self.async_create_entry(data=options)
 
-        default_bt_interface_value = data.get(
-                        CONF_BT_INTERFACE, [DEFAULT_BT_INTERFACE]
-                    )
-        for index, item in enumerate(default_bt_interface_value):
-            if item == "disable":
-                del default_bt_interface_value[index]
-
         options_schema = vol.Schema(
             {
-                vol.Required(
-                    CONF_BT_INTERFACE,
-                    default=default_bt_interface_value,
-                ): cv.multi_select(BT_MULTI_SELECT),
                 vol.Required(
                     CONF_DEVICE_TOKEN,
                     default=data.get(CONF_DEVICE_TOKEN, ""),
@@ -212,12 +185,6 @@ class MiKettleProOptionsFlow(OptionsFlow):
                         CONF_POLL_INTERVAL, DEFAULT_POLL_INTERVAL
                     ),
                 ): vol.All(vol.Coerce(int), vol.Range(min=10, max=300)),
-                # vol.Optional(
-                #     CONF_TEMPERATURE_UNIT,
-                #     default=self.data.get(
-                #         CONF_TEMPERATURE_UNIT, DEFAULT_TEMPERATURE_UNIT
-                #     ),
-                # ): vol.In(TEMPERATURE_UNITS),
             }
         )
 

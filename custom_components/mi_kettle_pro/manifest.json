@@ -3,7 +3,7 @@
   "name": "Mi Smart Kettle Pro",
   "codeowners": ["@asruda"],
   "config_flow": true,
-  "dependencies": ["bluetooth_adapters"],
+  "dependencies": ["bluetooth"],
   "documentation": "https://github.com/asruda/mi_kettle_pro",
   "issue_tracker": "https://github.com/asruda/mi_kettle_pro/issues",
   "homekit": {},
@@ -12,5 +12,5 @@
   "requirements": ["bleak-retry-connector>=3.9.0", "bleak>=0.22.3"],
   "ssdp": [],
   "zeroconf": [],
-  "version": "v0.2.3"
+  "version": "v0.3.0"
 }
