@@ -12,6 +12,7 @@ from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 
 from bleak import BleakClient
 from bleak.backends.device import BLEDevice
+from bleak_retry_connector import establish_connection, BleakClientWithServiceCache
 from homeassistant.components import bluetooth
 
 from homeassistant.core import HomeAssistant
@@ -134,20 +135,7 @@ class MiKettlePro:
     def sleep(self, timeout):
         return asyncio.sleep(timeout)
 
-    async def async_initialize(self):
-        self.device = BleakClient(self.ble_client,
-                                  disconnected_callback=self._async_disconnect,
-                                  timeout=self.poll_interval,
-                                )
-
-        await self.setup_services()
-        return True
-
     async def setup_services(self):
-        # First connect to the device
-        if not self.device.is_connected:
-            await self.device.connect()
-
         try:
             await self.check_uuid_exist()
         except ValueError as exc:
@@ -236,7 +224,7 @@ class MiKettlePro:
 
                     # Task cancelled, re-raise to terminate properly
                     raise
-                except (ValueError, ConnectionError) as exc:
+                except (ValueError, ConnectionError, Exception) as exc:
                     _LOGGER.error("Error in update loop: %s", exc)
                     await asyncio.sleep(min(self._backoff_time, 60))
                     self._backoff_time *= 2
@@ -250,7 +238,7 @@ class MiKettlePro:
             self._async_disconnect()
 
     async def _async_connect(self) -> None:
-        """Connect to the Mi Kettle Pro device using configured Bluetooth interfaces."""
+        """Connect to the Mi Kettle Pro device using establish_connection."""
         if self._connecting:
             return
 
@@ -263,11 +251,23 @@ class MiKettlePro:
                  _LOGGER.warning("Device %s not found in Home Assistant Bluetooth registry", self.mac_address)
                  return
 
-            ret = await self.async_initialize()
-            if not ret:
-                _LOGGER.error("Failed to connect to device: async_initialize failed, device %s",
-                         self.mac_address)
-                return
+            _LOGGER.debug("Connecting to device %s", self.mac_address)
+            
+            self.device = await establish_connection(
+                client_class=BleakClientWithServiceCache,
+                device=self.ble_client,
+                name=self.mac_address,
+                disconnected_callback=self._async_disconnect,
+                use_services_cache=True,
+                max_attempts=3,
+            )
+
+            if not self.device.is_connected:
+                 _LOGGER.error("Failed to establish connection to %s", self.mac_address)
+                 return
+
+            await self.setup_services()
+            
             # Perform authentication
             await self._async_device_login()
             self._connection_attempts = 0
