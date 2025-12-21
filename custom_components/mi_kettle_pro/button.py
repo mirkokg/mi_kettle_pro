@@ -1,30 +1,20 @@
+
 """Button platform for Mi Kettle Pro integration."""
 
 from __future__ import annotations
 
+import logging
 from homeassistant.components.button import ButtonEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
-from .const import (
-    DOMAIN,
-    AVAIL_EVENT_KEY_ENTRY_ID,
-    AVAIL_EVENT_KEY_IS_CONTROL,
-    AVAIL_EVENT,
-    AVAIL_EVENT_KEY_AVAIL,
-)
-from .device_config import DEVICE_CONFIGS
-from .utils import gen_entity_id
+from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-PLATFORM = "button"
+from .const import DOMAIN
+from .coordinator import MiKettleProCoordinator
+from .number import MiKettleProHeatTemperatureNumber, MiKettleProWarmTemperatureNumber
 
-class MiKettleProButtonException(Exception):
-    def __init__(self, message="An error occurred in MiKettle Pro Button") -> None:
-        self.message = message
-        super().__init__(self.message)
-
-    def __str__(self):
-        return f'MiKettleProButtonException: {self.message}'
+_LOGGER = logging.getLogger(__name__)
 
 async def async_setup_entry(
     hass: HomeAssistant,
@@ -32,117 +22,76 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up Mi Kettle Pro buttons from a config entry."""
-    buttons = []
-    device_model = hass.data[DOMAIN][f"{entry.entry_id}_device_model"]
-    config = DEVICE_CONFIGS.get(device_model, [])
-    if config:
-        for button in config["entities"]["button"]:
-            buttons.append(globals()[button](entry))
+    coordinator: MiKettleProCoordinator = hass.data[DOMAIN][entry.entry_id]
 
-    async_add_entities(buttons, update_before_add=True)
+    async_add_entities([
+        MiKettleProHeatButton(coordinator, entry),
+        MiKettleProWarmButton(coordinator, entry),
+    ])
 
-
-class MiKettleProBaseButton(ButtonEntity):
+class MiKettleProBaseButton(CoordinatorEntity, ButtonEntity):
     """Base class for Mi Kettle Pro button entities."""
     _attr_has_entity_name = True
-    _attr_unique_name = "no set"
-    _device_manager = None
 
-    def __init__(self, entry: ConfigEntry) -> None:
-        """Initialize the base button entity."""
+    def __init__(self, coordinator: MiKettleProCoordinator, entry: ConfigEntry) -> None:
+        """Initialize."""
+        super().__init__(coordinator)
         self._entry = entry
-        self.entity_id = gen_entity_id(entry, PLATFORM, self._attr_unique_name)
-        self._attr_unique_id = self.entity_id
         self._attr_device_info = {
             "identifiers": {(DOMAIN, entry.entry_id)},
             "name": entry.data.get("device_name", "Mi Kettle Pro"),
             "manufacturer": "Xiaomi",
             "model": "Mi Kettle Pro",
         }
-        self._listener = None
 
-    async def async_added_to_hass(self) -> None:
-        """Run when entity about to be added to hass."""
-        self._hass = self.hass
-        device_manager_key = f"{self._entry.entry_id}_device_manager"
-        self._device_manager = self._hass.data[DOMAIN].get(device_manager_key)
-
-        if self._device_manager:
-            self._device_manager.device_parser.register_status_callback(
-                self._handle_status_update
-            )
-
-        # Register availability event listener
-        self._listener = self.hass.bus.async_listen(
-            AVAIL_EVENT,
-            self._handle_availability_changed
-        )
-
-    async def async_will_remove_from_hass(self) -> None:
-        """Run when entity will be removed from hass."""
-        if self._device_manager:
-            self._device_manager.device_parser.unregister_status_callback(
-                self._handle_status_update
-            )
-
-        # Remove availability event listener
-        if self._listener:
-            self._listener()
-
-    def _handle_availability_changed(self, event) -> None:
-        """Handle availability change events."""
-        if event.data.get(AVAIL_EVENT_KEY_ENTRY_ID) == self._entry.entry_id:
-            self._attr_available = event.data.get(AVAIL_EVENT_KEY_AVAIL, False)
-            self.hass.loop.call_soon_threadsafe(self.async_write_ha_state)
-
-    def _handle_status_update(self, status_data: dict) -> None:
-        """Handle status updates from Device manager."""
-        if status_data:
-            self._attr_available = status_data.get(
-                AVAIL_EVENT_KEY_IS_CONTROL, False
-            )
-            self.hass.loop.call_soon_threadsafe(self.async_write_ha_state)
-
-    async def action_async(self) -> None:
-        """Execute the button action."""
-        action = self._attr_unique_name
-        try:
-            return await self._device_manager.device_parser.action_async(action)
-        except MiKettleProButtonException as e:
-            raise RuntimeError(
-                f"{e}, {self.entity_id}, action: {action}"
-            ) from e
+    @property
+    def available(self) -> bool:
+        return self.coordinator.last_update_success and self.coordinator.device and self.coordinator.device.is_login
 
     async def async_press(self) -> None:
         """Handle the button press."""
-        return await self.action_async()
+        if not self.available:
+            _LOGGER.warning("Device not connected/authenticated")
+            return
+        await self._action()
 
+    async def _action(self):
+        raise NotImplementedError
 
 class MiKettleProHeatButton(MiKettleProBaseButton):
     """Representation of a Mi Kettle Pro Heat button."""
     _attr_translation_key = "heat"
-    _attr_unique_name = "heat"
+    _attr_unique_id = "heat"
     _attr_icon = "mdi:kettle-steam"
+    
+    @property
+    def unique_id(self):
+        return f"{self.coordinator.mac_address}_heat"
+
+    async def _action(self):
+        # Trigger heat mode with current configured temperature
+        # We need to fetch current temperature setting from number entity logic or config options
+        # For simplicity, we just trigger set_mode with current config if stored, 
+        # or we might need to read it. 
+        # But set_mode needs explicit arg.
+        # Let's read the option from config entry
+        from .const import CONF_HEAT_TEMPERATURE, DEFAULT_HEAT_TEMPERATURE
+        temp = self._entry.options.get(CONF_HEAT_TEMPERATURE, self._entry.data.get(CONF_HEAT_TEMPERATURE, DEFAULT_HEAT_TEMPERATURE))
+        await self.coordinator.device.set_mode(heat_temp=int(temp))
+
 
 class MiKettleProWarmButton(MiKettleProBaseButton):
     """Representation of a Mi Kettle Pro warm button."""
 
     _attr_translation_key = "warm"
-    _attr_unique_name = "warm"
+    _attr_unique_id = "warm"
     _attr_icon = "mdi:kettle"
 
+    @property
+    def unique_id(self):
+        return f"{self.coordinator.mac_address}_warm"
 
-class MiKettleProTurnOffBoilButton(MiKettleProBaseButton):
-    """Representation of a Mi Kettle Pro turn off boil button."""
-
-    _attr_translation_key = "turn_off_heat"
-    _attr_unique_name = "turn_off_boil"
-    _attr_icon = "mdi:fire-off"
-
-
-class MiKettleProTurnOffWarmButton(MiKettleProBaseButton):
-    """Representation of a Mi Kettle Pro turn off keep-warm button."""
-
-    _attr_translation_key = "turn_off_keep_warm"
-    _attr_unique_name = "turn_off_warm"
-    _attr_icon = "mdi:thermometer-off"
+    async def _action(self):
+        from .const import CONF_WARM_TEMPERATURE, DEFAULT_WARM_TEMPERATURE
+        temp = self._entry.options.get(CONF_WARM_TEMPERATURE, self._entry.data.get(CONF_WARM_TEMPERATURE, DEFAULT_WARM_TEMPERATURE))
+        await self.coordinator.device.set_mode(warm_temp=int(temp))

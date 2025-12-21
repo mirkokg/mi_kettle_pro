@@ -1,19 +1,19 @@
+
 """Switch platform for Mi Kettle Pro integration."""
 
 from __future__ import annotations
 
+import logging
 from homeassistant.components.switch import SwitchEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN
-from .device_config import DEVICE_CONFIGS
-from .utils import gen_entity_id
+from .coordinator import MiKettleProCoordinator
 
-
-PLATFORM = "switch"
-
+_LOGGER = logging.getLogger(__name__)
 
 async def async_setup_entry(
     hass: HomeAssistant,
@@ -21,51 +21,48 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up Mi Kettle Pro switches from a config entry."""
+    coordinator: MiKettleProCoordinator = hass.data[DOMAIN][entry.entry_id]
+    
+    # We only add the switch if we have data or blindly add it
+    async_add_entities([
+        MiKettleProAutoKeepWarmSwitch(coordinator, entry)
+    ])
 
-    entities = []
-    device_model = hass.data[DOMAIN][f"{entry.entry_id}_device_model"]
-    config = DEVICE_CONFIGS.get(device_model, {})["entities"].get(PLATFORM, [])
-    if config:
-        for item in config:
-            entities.append(globals()[item](entry))
-
-    async_add_entities(entities, update_before_add=True)
-
-
-class MiKettleProAutoKeepWarmSwitch(SwitchEntity):
+class MiKettleProAutoKeepWarmSwitch(CoordinatorEntity, SwitchEntity):
     """Representation of a Mi Kettle Pro auto keep-warm switch."""
 
     _attr_has_entity_name = True
     _attr_translation_key = "auto_keep_warm"
-    _attr_unique_name = "auto_keep_warm_after_liftoff"
+    _attr_unique_id = "auto_keep_warm_after_liftoff"
     _attr_icon = "mdi:kettle-steam"
 
-    def __init__(self, entry: ConfigEntry) -> None:
-        """Initialize the auto keep-warm switch."""
+    def __init__(self, coordinator: MiKettleProCoordinator, entry: ConfigEntry) -> None:
+        """Initialize."""
+        super().__init__(coordinator)
         self._entry = entry
-        self.entity_id = gen_entity_id(entry, PLATFORM, self._attr_unique_name)
-        self._attr_unique_id = self.entity_id
         self._attr_device_info = {
             "identifiers": {(DOMAIN, entry.entry_id)},
             "name": entry.data.get("device_name", "Mi Kettle Pro"),
             "manufacturer": "Xiaomi",
             "model": "Mi Kettle Pro",
         }
-        self._is_on = False
 
     @property
-    def is_on(self) -> bool:
+    def unique_id(self):
+        return f"{self.coordinator.mac_address}_auto_keep_warm"
+
+    @property
+    def is_on(self) -> bool | None:
         """Return true if the switch is on."""
-        return self._is_on
+        if not self.coordinator.data:
+            return None
+        return self.coordinator.data.warm_after_take_off
 
     async def async_turn_on(self, **kwargs):
         """Turn the switch on."""
-        # TODO: Implement actual device control
-        self._is_on = True
-        self.async_write_ha_state()
+        # Protocol detail unknown for this specific toggle.
+        _LOGGER.warning("Turn on Auto Keep Warm not implemented in protocol yet")
 
     async def async_turn_off(self, **kwargs):
         """Turn the switch off."""
-        # TODO: Implement actual device control
-        self._is_on = False
-        self.async_write_ha_state()
+        _LOGGER.warning("Turn off Auto Keep Warm not implemented in protocol yet")

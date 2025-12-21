@@ -6,11 +6,7 @@
   "dependencies": ["bluetooth"],
   "documentation": "https://github.com/asruda/mi_kettle_pro",
   "issue_tracker": "https://github.com/asruda/mi_kettle_pro/issues",
-  "homekit": {},
-  "iot_class": "local_polling",
-  "quality_scale": "bronze",
+  "iot_class": "local_push",
   "requirements": ["bleak-retry-connector>=3.9.0", "bleak>=0.22.3"],
-  "ssdp": [],
-  "zeroconf": [],
-  "version": "v0.3.0"
+  "version": "0.3.0"
 }
