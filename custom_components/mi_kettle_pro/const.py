@@ -57,14 +57,15 @@ ACK_SUCCESS: Final = bytes.fromhex("00000100")
 MI_ACTION_MAP: Final = {
     0: "idle",
     1: "heating",
-    2: "heating",
+    2: "boiling",
     3: "keeping_warm",
-    4: "cooling",
+    4: "cooling_down",
 }
 
 CUSTOME_MODE_ACTION_MAP: Final = {
-    0: "warming",
-    3: "warming",
+    0: "boil_then_warm",
+    1: "heat_to_warm",
+    3: "keeping_warm",
     4: "heating",
 }
 

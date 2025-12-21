@@ -8,22 +8,22 @@
       "invalid_device_token_format": "Invalid device token format. Must be a 24-character hexadecimal string",
       "invalid_poll_interval": "Poll interval must be between 10 and 300 seconds",
       "invalid_heat_temperature": "Heating temperature must be between 50 and 100°C",
-      "invalid_warm_temperature": "Warming temperature must be between 10 and 90°C",
+      "invalid_warm_temperature": "Keep warm temperature must be between 10 and 90°C",
       "cannot_connect": "Failed to connect",
       "invalid_auth": "Invalid authentication",
       "unknown": "Unexpected error"
     },
     "step": {
       "user": {
-        "title": "Configure Mi Kettle Pro",
-        "description": "Enter your Mi Kettle Pro device details",
+        "title": "Configure Mi Smart Kettle Pro",
+        "description": "Enter your Mi Smart Kettle Pro device details",
         "data": {
           "bt_interface": "Bluetooth Interface",
           "mac": "MAC Address",
           "device_token": "Device Token",
           "device_name": "Device Name",
-          "heat_temperature": "Set Heating Temperature",
-          "warm_temperature": "Set Warming Temperature",
+          "heat_temperature": "Heating Temperature",
+          "warm_temperature": "Keep Warm Temperature",
           "poll_interval": "Poll Interval (seconds)",
           "temperature_unit": "Temperature Unit"
         }
@@ -33,16 +33,26 @@
   "entity": {
     "sensor": {
       "status": {
-        "name": "Device Status",
+        "name": "Status",
         "state": {
-          "idle": "Idle",
+          "idle": "Idling",
           "heating": "Heating",
-          "keeping warm": "Keeping Warm",
-          "cooling": "Cooling"
+          "boiling": "Boiling",
+          "keeping_warm": "Keeping warm",
+          "cooling_down": "Cooling down"
         }
       },
       "current_temperature": {
         "name": "Current Temperature"
+      },
+      "mode": {
+        "name": "Mode",
+        "state": {
+          "boil_then_warm": "Reduce to keep warm temperature after boiling",
+          "heat_to_warm": "Heat up to keep warm temperature",
+          "keeping_warm": "Keeping warm",
+          "heating": "Heating"
+        }
       },
       "operational_mode": {
         "name": "Operational Mode",
@@ -54,15 +64,21 @@
     },
     "number": {
       "heat_temperature": {
-        "name": "Heating Temperature"
+        "name": "Temperature"
       },
       "warm_temperature": {
-        "name": "Warming Temperature"
+        "name": "Keep Warm Temperature"
+      },
+      "warm_duration": {
+        "name": "Keep Warm Duration"
       }
     },
     "switch": {
       "auto_keep_warm": {
-        "name": "Auto Keep-warm after Lift-off"
+        "name": "Remember keep warm after lifting kettle"
+      },
+      "prevent_repeated_boiling": {
+        "name": "Prevent repeated boiling"
       }
     },
     "button": {
@@ -70,13 +86,13 @@
         "name": "Heat"
       },
       "warm": {
-        "name": "Warm"
+        "name": "Keep Warm"
       },
       "turn_off_heat": {
         "name": "Turn off Heating"
       },
       "turn_off_keep_warm": {
-        "name": "Turn off Warming"
+        "name": "Turn off Keep Warm"
       }
     },
     "time": {
@@ -88,7 +104,7 @@
   "options": {
     "step": {
       "init": {
-        "title": "Mi Kettle Pro Options",
+        "title": "Mi Smart Kettle Pro Options",
         "description": "Configure device options",
         "data": {
           "bt_interface": "Bluetooth Interface",
@@ -96,7 +112,7 @@
           "poll_interval": "Poll Interval (seconds)",
           "temperature_unit": "Temperature Unit",
           "heat_temperature": "Heating Temperature",
-          "warm_temperature": "Warming Temperature"
+          "warm_temperature": "Keep Warm Temperature"
         }
       }
     }
