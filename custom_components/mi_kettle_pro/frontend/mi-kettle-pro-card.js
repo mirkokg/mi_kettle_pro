@@ -99,9 +99,17 @@ class MiKettleProCard extends HTMLElement {
           --sheet:#000; --fg:#fff; --fg2:#9A9A9A; --gborder:#3A3A3C; --gtext:#8E8E93;
           --track:rgba(255,255,255,0.14); --endmax:#8E8E93; }
 
+        /* Registered custom properties are typed as <color>, so they interpolate —
+           transitioning them cross-fades the gradient instead of hard-cutting. */
+        @property --mkp-glow { syntax: "<color>"; inherits: true; initial-value: #21334A; }
+        @property --mkp-base { syntax: "<color>"; inherits: true; initial-value: #21334A; }
+        @property --bubcolor { syntax: "<color>"; inherits: true; initial-value: rgba(255,255,255,0.18); }
+
         .mkp-hero { position: relative; padding: 26px 20px 62px; text-align: center; color: #fff;
-          overflow: hidden; transition: background 1.6s ease;
-          background: linear-gradient(180deg, #FFC564 0%, #FF7D00 58%); }
+          overflow: hidden;
+          --mkp-glow: #21334A; --mkp-base: #21334A;
+          transition: --mkp-glow 1.2s ease, --mkp-base 1.2s ease, --bubcolor 1.2s ease;
+          background: linear-gradient(180deg, var(--mkp-glow) 0%, var(--mkp-base) 58%); }
         .mkp-hero > .mkp-fg { position: relative; z-index: 3; }
         .mkp-hero .decor { position: absolute; z-index: 0; border-radius: 50%;
           background: rgba(255,255,255,0.09); pointer-events: none; }
@@ -114,6 +122,7 @@ class MiKettleProCard extends HTMLElement {
         .mkp-waves svg { position: absolute; left: 0; bottom: 0; width: ${WAVE_W}px; height: ${WAVE_H}px; will-change: transform; }
         .mkp-waves .w1 { opacity: .55; animation: mkp-w1 var(--wavedur, 6s) linear infinite; }
         .mkp-waves .w2 { opacity: .40; animation: mkp-w2 var(--wavedur, 6s) linear infinite; }
+        .mkp-waves path { transition: fill 1.2s ease; }
         .mkp-hero.lvloff .mkp-waves svg { animation: none; }
         @keyframes mkp-w1 { from { transform: translateX(0); } to { transform: translateX(-${WAVE_TILE}px); } }
         @keyframes mkp-w2 { from { transform: translateX(-${WAVE_TILE}px); } to { transform: translateX(0); } }
@@ -258,12 +267,15 @@ class MiKettleProCard extends HTMLElement {
 
     const lvl = this._level();
     const L = LEVELS[lvl];
-    hero.style.background = `linear-gradient(180deg, ${L.glow} 0%, ${L.base} 58%)`;
+    // set gradient via typed custom props so the change cross-fades (see @property above)
+    hero.style.setProperty("--mkp-glow", L.glow);
+    hero.style.setProperty("--mkp-base", L.base);
     hero.style.setProperty("--bubdur", `${L.bubdur}s`);
     hero.style.setProperty("--wavedur", `${L.wavedur}s`);
     hero.style.setProperty("--bubcolor", L.bub);
     hero.classList.toggle("lvloff", lvl === "off");
-    hero.querySelectorAll(".mkp-waves path").forEach((p) => p.setAttribute("fill", L.wave));
+    // style.fill (not the attribute) so the CSS transition on fill animates
+    hero.querySelectorAll(".mkp-waves path").forEach((p) => { p.style.fill = L.wave; });
 
     const t = this._num(this._ent.temp);
     this.querySelector("#mkp-big").textContent = t === null ? "—" : Math.round(t);
