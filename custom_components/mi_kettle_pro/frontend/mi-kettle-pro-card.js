@@ -144,7 +144,7 @@ class MiKettleProCard extends HTMLElement {
         .mkp-status { font-size: 15px; opacity: .95; min-height: 20px; }
 
         .mkp-sheet { position: relative; z-index: 4; background: var(--sheet); border-radius: 18px 18px 0 0;
-          margin-top: -30px; padding: 22px 26px 22px; }
+          margin-top: -30px; padding: 24px 30px 24px; }
         .mkp-h { font-size: 16px; font-weight: 600; color: var(--fg); margin: 0 0 16px; }
         .mkp-gears { display: flex; justify-content: space-between; gap: 6px; margin-bottom: 22px; }
         .mkp-gear { flex: 1; aspect-ratio: 1; max-width: 62px; border-radius: 50%; display: flex; align-items: center;
@@ -236,8 +236,12 @@ class MiKettleProCard extends HTMLElement {
 
   _paint(root, min, max, val, unit) {
     const pct = max > min ? Math.max(0, Math.min(1, (val - min) / (max - min))) : 0;
-    root.querySelector(".fill").style.width = `${pct * 100}%`;
-    root.querySelector(".knob").style.left = `calc(${pct * 100}% + ${21 - pct * 42}px)`;
+    // Knob centre and fill edge share ONE position so they always move together
+    // (no gap, no drift while dragging). Travel is inset by the knob radius (21px)
+    // so the 42px knob stays inside the pill; the fill ends exactly under the knob.
+    const pos = `calc(21px + ${pct} * (100% - 42px))`;
+    root.querySelector(".fill").style.width = pos;
+    root.querySelector(".knob").style.left = pos;
     root.querySelector(".endmin").textContent = `${min}${unit}`;
     root.querySelector(".endmax").textContent = `${max}${unit}`;
   }
