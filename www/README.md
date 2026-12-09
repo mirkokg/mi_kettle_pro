@@ -9,22 +9,21 @@ Mi Home React Native plugin (`yunmi.kettle.v12`) so the look matches the app, in
 
 ![preview](preview.png)
 
-## Install (manual)
+## Install
 
-1. Copy `mi-kettle-pro-card.js` to your Home Assistant config folder under `www/`:
-   `/config/www/mi-kettle-pro-card.js`
-2. Add it as a dashboard resource:
-   **Settings → Dashboards → ⋮ → Resources → Add resource**
-   - URL: `/local/mi-kettle-pro-card.js`
-   - Type: **JavaScript Module**
-   (or in YAML mode: `lovelace: resources: [{ url: /local/mi-kettle-pro-card.js, type: module }]`)
-3. Add the card to a dashboard:
+**Nothing to copy.** The card ships inside the integration
+(`custom_components/mi_kettle_pro/frontend/mi-kettle-pro-card.js`); the integration serves it at
+`/mi_kettle_pro/mi-kettle-pro-card.js` and auto-registers it with the frontend on setup. After the
+integration is installed and Home Assistant restarted, just add the card to a dashboard:
 
 ```yaml
 type: custom:mi-kettle-pro-card
 prefix: mi_smart_kettle_pro   # entity-id slug of your device (default)
 # name: Mi Smart Kettle Pro   # optional header title
 ```
+
+> If a browser cache hides a card update after an integration upgrade, hard-refresh
+> (Ctrl/Cmd-Shift-R). The auto-registration appends `?v=<version>` to bust the cache on version bumps.
 
 The `prefix` is the slug Home Assistant used for your device's entity ids (check
 **Developer Tools → States**, e.g. `sensor.mi_smart_kettle_pro_current_temperature`). If your
