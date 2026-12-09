@@ -1,70 +1,80 @@
-
-"""Sensor platform for Mi Kettle Pro integration."""
-
+"""Sensor platform for Mi Kettle Pro — all readable fields from AA02."""
 from __future__ import annotations
 
+from homeassistant.components import bluetooth
 from homeassistant.components.sensor import (
+    SensorDeviceClass,
     SensorEntity,
     SensorStateClass,
 )
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import UnitOfTemperature
+from homeassistant.const import (
+    EntityCategory,
+    SIGNAL_STRENGTH_DECIBELS_MILLIWATT,
+    UnitOfTemperature,
+    UnitOfTime,
+)
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
-from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import DOMAIN, CONF_TEMPERATURE_UNIT, MI_ACTION_MAP, CUSTOME_MODE_ACTION_MAP
+from .const import DOMAIN, CONF_TEMPERATURE_UNIT, MI_ACTION_MAP, MI_ERROR_MAP
 from .coordinator import MiKettleProCoordinator
+from .entity import MiKettleProEntity
+
 
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: ConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
-    """Set up Mi Kettle Pro sensors from a config entry."""
     coordinator: MiKettleProCoordinator = hass.data[DOMAIN][entry.entry_id]
-
     async_add_entities([
         MiKettleProStatusSensor(coordinator),
         MiKettleProCurrentTemperatureSensor(coordinator, entry),
-        MiKettleProModeSensor(coordinator),
+        MiKettleProErrorSensor(coordinator),
+        MiKettleProKeepWarmElapsedSensor(coordinator),
+        # Diagnostics — raw firmware fields, hidden by default.
+        MiKettleProActivePresetSensor(coordinator),
+        MiKettleProWarmModeSensor(coordinator),
+        MiKettleProMemorySensor(coordinator),
+        MiKettleProDoneSensor(coordinator),
+        MiKettleProFirmwareVersionSensor(coordinator),
+        MiKettleProSignalStrengthSensor(coordinator),
     ])
 
-class MiKettleProBaseSensor(CoordinatorEntity, SensorEntity):
-    """Base sensor for Mi Kettle Pro."""
-    
-    def __init__(self, coordinator: MiKettleProCoordinator) -> None:
-        super().__init__(coordinator)
-        self._attr_device_info = {
-            "identifiers": {(DOMAIN, coordinator.entry.entry_id)},
-            "name": coordinator.entry.data.get("device_name", "Mi Kettle Pro"),
-            "manufacturer": "Xiaomi",
-            "model": "Mi Kettle Pro",
-        }
-        self._attr_has_entity_name = True
 
-class MiKettleProStatusSensor(MiKettleProBaseSensor):
-    """Status sensor."""
-    
-    _attr_translation_key = "status"
-    _attr_unique_id = "status"
-    
+class _StatusSensor(MiKettleProEntity, SensorEntity):
+    """Base for sensors sourced from the AA02 status."""
+
+    _key: str = ""
+
     @property
     def unique_id(self):
-        return f"{self.coordinator.mac_address}_status"
+        return f"{self._mac}_{self._key}"
+
+
+class MiKettleProStatusSensor(_StatusSensor):
+    _key = "status"
+    _attr_translation_key = "status"
+    _attr_device_class = "enum"
+    _attr_options = list(MI_ACTION_MAP.values())
 
     @property
     def native_value(self):
-        if not self.coordinator.data:
-            return None
-        return self.coordinator.data.action
+        return self.coordinator.status.action if self.coordinator.status else None
 
-class MiKettleProCurrentTemperatureSensor(MiKettleProBaseSensor):
-    """Temperature sensor."""
-    
+    @property
+    def extra_state_attributes(self):
+        if not self.coordinator.status:
+            return None
+        return {"raw_code": self.coordinator.status.status_code}
+
+
+class MiKettleProCurrentTemperatureSensor(_StatusSensor):
+    _key = "current_temperature"
+    _attr_translation_key = "current_temperature"
     _attr_device_class = "temperature"
     _attr_state_class = SensorStateClass.MEASUREMENT
-    _attr_translation_key = "current_temperature"
 
     def __init__(self, coordinator, entry):
         super().__init__(coordinator)
@@ -73,26 +83,145 @@ class MiKettleProCurrentTemperatureSensor(MiKettleProBaseSensor):
         )
 
     @property
-    def unique_id(self):
-        return f"{self.coordinator.mac_address}_current_temperature"
+    def native_value(self):
+        return self.coordinator.status.current_temperature if self.coordinator.status else None
+
+
+class MiKettleProErrorSensor(_StatusSensor):
+    _key = "error"
+    _attr_translation_key = "error"
+    _attr_device_class = "enum"
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_options = list(MI_ERROR_MAP.values())
 
     @property
     def native_value(self):
-         if not self.coordinator.data:
-             return None
-         return self.coordinator.data.current_temperature
+        return self.coordinator.status.error if self.coordinator.status else None
 
-class MiKettleProModeSensor(MiKettleProBaseSensor):
-    """Mode sensor."""
-    
-    _attr_translation_key = "mode"
-    
     @property
-    def unique_id(self):
-        return f"{self.coordinator.mac_address}_mode"
-        
-    @property
-    def native_value(self):
-        if not self.coordinator.data:
+    def extra_state_attributes(self):
+        if not self.coordinator.status:
             return None
-        return self.coordinator.data.mode_desc
+        return {"raw_code": self.coordinator.status.error_code}
+
+
+class MiKettleProKeepWarmElapsedSensor(_StatusSensor):
+    _key = "keep_warm_elapsed"
+    _attr_translation_key = "keep_warm_elapsed"
+    _attr_native_unit_of_measurement = UnitOfTime.MINUTES
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_icon = "mdi:timer-sand"
+
+    @property
+    def native_value(self):
+        return self.coordinator.status.warm_minutes if self.coordinator.status else None
+
+
+class MiKettleProActivePresetSensor(_StatusSensor):
+    _key = "active_preset"
+    _attr_translation_key = "active_preset"
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_icon = "mdi:format-list-numbered"
+
+    @property
+    def native_value(self):
+        # gear 0..4 -> preset 1..5
+        return (self.coordinator.status.gear + 1) if self.coordinator.status else None
+
+
+class MiKettleProWarmModeSensor(_StatusSensor):
+    """Raw AA02 byte 6 (warmMode). The app exposes this as the
+    'Automatic heat preservation after boiling' switch; shown here as the raw
+    firmware byte because the field is unclamped (can hold values beyond 0/1)."""
+
+    _key = "warm_mode"
+    _attr_translation_key = "warm_mode"
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_icon = "mdi:numeric"
+
+    # Decode of the unclamped byte (firmware-verified values; see docs/07).
+    _MEANING = {
+        0: "off",
+        1: "auto keep-warm after boiling",
+        0xA5: "boil-patch sentinel (0xA5)",
+    }
+
+    @property
+    def native_value(self):
+        return self.coordinator.status.warm_mode if self.coordinator.status else None
+
+    @property
+    def extra_state_attributes(self):
+        if not self.coordinator.status:
+            return None
+        value = self.coordinator.status.warm_mode
+        return {"interpretation": self._MEANING.get(value, "custom / unclamped")}
+
+
+class MiKettleProMemorySensor(_StatusSensor):
+    _key = "memory"
+    _attr_translation_key = "memory_state"
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_icon = "mdi:content-save-cog"
+
+    @property
+    def native_value(self):
+        if not self.coordinator.status:
+            return None
+        return "on" if self.coordinator.status.memory else "off"
+
+
+class MiKettleProDoneSensor(_StatusSensor):
+    _key = "done"
+    _attr_translation_key = "done"
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_icon = "mdi:check-circle-outline"
+
+    @property
+    def native_value(self):
+        if not self.coordinator.status:
+            return None
+        return "yes" if self.coordinator.status.done else "no"
+
+
+class MiKettleProFirmwareVersionSensor(MiKettleProEntity, SensorEntity):
+    """Firmware revision read from GATT 2A28 (e.g. '4.1.0_0003')."""
+
+    _attr_translation_key = "firmware_version"
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_icon = "mdi:chip"
+
+    @property
+    def unique_id(self):
+        return f"{self._mac}_firmware_version"
+
+    @property
+    def native_value(self):
+        return self.coordinator.sw_version
+
+
+class MiKettleProSignalStrengthSensor(MiKettleProEntity, SensorEntity):
+    """BLE advertisement RSSI (available even while not connected)."""
+
+    _attr_translation_key = "signal_strength"
+    _attr_device_class = SensorDeviceClass.SIGNAL_STRENGTH
+    _attr_native_unit_of_measurement = SIGNAL_STRENGTH_DECIBELS_MILLIWATT
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_entity_registry_enabled_default = False
+
+    @property
+    def unique_id(self):
+        return f"{self._mac}_signal_strength"
+
+    def _service_info(self):
+        return bluetooth.async_last_service_info(self.hass, self._mac, connectable=True)
+
+    @property
+    def native_value(self):
+        info = self._service_info()
+        return info.rssi if info else None
+
+    @property
+    def available(self) -> bool:
+        return self._service_info() is not None
