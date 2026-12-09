@@ -49,69 +49,72 @@
       "status": {
         "name": "Status",
         "state": {
-          "idle": "Idling",
+          "idle": "Idle",
           "heating": "Heating",
           "boiling": "Boiling",
           "keeping_warm": "Keeping warm",
-          "cooling_down": "Cooling down"
+          "cooling_down": "Cooling down",
+          "sensor_fault": "Sensor fault",
+          "unknown": "Unknown"
         }
       },
       "current_temperature": {
-        "name": "Current Temperature"
+        "name": "Current temperature"
       },
-      "mode": {
-        "name": "Mode",
+      "error": {
+        "name": "Fault",
         "state": {
-          "boil_then_warm": "Reduce to keep warm temperature after boiling",
-          "heat_to_warm": "Heat up to keep warm temperature",
-          "keeping_warm": "Keeping warm",
-          "heating": "Heating"
+          "none": "None",
+          "heating": "Heating fault",
+          "sensor": "Sensor fault",
+          "dry_boil": "Dry-boil protection",
+          "unknown": "Unknown"
         }
       },
-      "operational_mode": {
-        "name": "Operational Mode",
-        "state": {
-          "control": "Control",
-          "monitor": "Monitor"
-        }
+      "keep_warm_elapsed": {
+        "name": "Keep-warm elapsed"
+      },
+      "active_preset": {
+        "name": "Active preset"
+      },
+      "warm_mode": {
+        "name": "Warm mode (raw)"
+      },
+      "memory_state": {
+        "name": "Memory"
+      },
+      "done": {
+        "name": "Cycle complete"
+      },
+      "firmware_version": {
+        "name": "Firmware version"
+      },
+      "signal_strength": {
+        "name": "Signal strength"
       }
     },
     "number": {
-      "heat_temperature": {
-        "name": "Temperature"
+      "preset_temperature": {
+        "name": "Preset {preset} temperature"
       },
-      "warm_temperature": {
-        "name": "Keep Warm Temperature"
-      },
-      "warm_duration": {
-        "name": "Keep Warm Duration"
+      "preset_duration": {
+        "name": "Preset {preset} keep-warm time"
+      }
+    },
+    "select": {
+      "active_preset": {
+        "name": "Active preset"
       }
     },
     "switch": {
-      "auto_keep_warm": {
-        "name": "Remember keep warm after lifting kettle"
+      "warm_after_boil": {
+        "name": "Automatic heat preservation after boiling"
       },
-      "prevent_repeated_boiling": {
-        "name": "Prevent repeated boiling"
-      }
-    },
-    "button": {
-      "heat": {
-        "name": "Heat"
+      "memory": {
+        "name": "Remember keep warm temperature after lifting kettle"
       },
-      "warm": {
-        "name": "Keep Warm"
-      },
-      "turn_off_heat": {
-        "name": "Turn off Heating"
-      },
-      "turn_off_keep_warm": {
-        "name": "Turn off Keep Warm"
-      }
-    },
-    "time": {
-      "scheduled_heating": {
-        "name": "Scheduled Heating"
+      "reboil": {
+        "name": "Re-boil before keep warm"
       }
     }
   }

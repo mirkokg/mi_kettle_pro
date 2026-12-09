@@ -13,8 +13,8 @@ _LOGGER = logging.getLogger(__name__)
 _PLATFORMS: list[Platform] = [
     Platform.SENSOR,
     Platform.NUMBER,
+    Platform.SELECT,
     Platform.SWITCH,
-    Platform.BUTTON,
 ]
 
 
@@ -30,6 +30,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    if unload_ok := await hass.config_entries.async_unload_platforms(entry, _PLATFORMS):
-        hass.data[DOMAIN].pop(entry.entry_id)
+    unload_ok = await hass.config_entries.async_unload_platforms(entry, _PLATFORMS)
+    if unload_ok:
+        coordinator: MiKettleProCoordinator | None = hass.data[DOMAIN].get(entry.entry_id)
+        if coordinator:
+            # Cancel the loop AND gracefully disconnect the BLE link so the
+            # kettle's single connection slot is freed immediately.
+            await coordinator.async_shutdown()
+        hass.data[DOMAIN].pop(entry.entry_id, None)
     return unload_ok

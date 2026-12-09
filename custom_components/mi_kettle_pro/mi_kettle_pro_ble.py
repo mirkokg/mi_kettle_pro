@@ -16,6 +16,9 @@ from .const import (
     UUID_WARM_STATUS,
     UUID_READ_MODE_CONFIG,
     UUID_WRITE_MODE_CONFIG,
+    UUID_WARM_SETTING_1,
+    UUID_WARM_SETTING_2,
+    DEVICE_INFO_CHARS,
     OP_AUTH_INIT_1,
     OP_AUTH_INIT_2,
     OP_PREPARE_RAND,
@@ -27,24 +30,41 @@ from .const import (
     ACK_READY,
     ACK_SUCCESS,
     MI_ACTION_MAP,
-    CUSTOME_MODE_ACTION_MAP,
-    WARM_INDEX,
-    HEAT_INDEX,
-    WARM_KEEP_DURATION,
-    HEAT_MAINTENANCE_DURATION,
+    MI_ERROR_MAP,
+    WARM_MODE_MAP,
+    PRESET_COUNT,
+    PRESET_CONFIG_LEN,
+    DURATION_UNITS_PER_HOUR,
 )
 
 _LOGGER = logging.getLogger(__name__)
 
+# Characteristics we subscribe to for notifications.
+_NOTIFY_UUIDS = [UUID_AUTH, UUID_AUTH_INIT, UUID_WARM_STATUS, UUID_READ_MODE_CONFIG]
+
 
 @dataclass
 class MiKettleStatus:
-    action: str
-    mode: int
-    mode_desc: str
-    current_temperature: int
-    warm_after_boil: bool
-    warm_after_take_off: bool
+    """Decoded AA02 status notification (11 bytes)."""
+    status_code: int          # byte 0 (0..5)
+    action: str               # MI_ACTION_MAP[status_code]
+    error_code: int           # byte 3
+    error: str                # MI_ERROR_MAP[error_code]
+    gear: int                 # byte 4 — active preset index (0..4)
+    current_temperature: int  # byte 5 (°C)
+    warm_mode: int            # byte 6
+    warm_mode_desc: str       # WARM_MODE_MAP[warm_mode]
+    warm_minutes: int         # bytes 7-8 LE — keep-warm elapsed (valid while keeping warm)
+    memory: bool              # byte 10
+    done: bool                # byte 2 (derived boolean)
+
+
+@dataclass
+class MiKettlePreset:
+    """One keep-warm preset from the AA03/AA04 gear table."""
+    index: int                # 0..4
+    temperature: int          # °C
+    hours: float              # keep-warm duration in hours
 
 
 class MiKettleProDevice:
@@ -53,9 +73,21 @@ class MiKettleProDevice:
         self._client = ble_client
         self._token_str = token
         self._token = bytes.fromhex(token)
-        self._callbacks: list[Callable[[MiKettleStatus], None]] = []
-        
+        # "updated" listeners — fired whenever status/presets change.
+        self._callbacks: list[Callable[[], None]] = []
+
         self.is_login = False
+        self.status: MiKettleStatus | None = None
+        self.presets: list[MiKettlePreset] | None = None
+        self.sw_version: str | None = None
+        # Static identity read from GAP/DIS at connect (whatever the firmware
+        # actually serves — each characteristic is probed defensively).
+        self.dev_info: dict[str, str] = {}
+
+        # reboil (AA05 byte1) is write-only: AA02 byte 9 is never refreshed by
+        # firmware, so we cannot read it back — track the last written value.
+        self._reboil: int = 0
+
         self._dev_key = None
         self._app_key = None
         self._dev_iv = None
@@ -70,28 +102,160 @@ class MiKettleProDevice:
         return self._client.is_connected
 
     async def connect(self):
-        for uuid in [UUID_AUTH, UUID_AUTH_INIT, UUID_WARM_STATUS]:
+        for uuid in _NOTIFY_UUIDS:
             await self._client.start_notify(uuid, self._handle_notification)
         await self._authenticate()
+        # Pull static + current settings once authenticated.
+        await self._read_device_info()
+        await self._read_presets()
 
     async def disconnect(self):
+        """Gracefully tear down: stop notifications and drop the link."""
         self.is_login = False
         self._callbacks.clear()
+        for uuid in _NOTIFY_UUIDS:
+            try:
+                await self._client.stop_notify(uuid)
+            except Exception:  # noqa: BLE001 - best-effort cleanup
+                pass
+        try:
+            if self._client.is_connected:
+                await self._client.disconnect()
+        except Exception:  # noqa: BLE001
+            pass
 
-    def register_callback(self, callback: Callable[[MiKettleStatus], None]):
+    def register_callback(self, callback: Callable[[], None]):
         if callback not in self._callbacks:
             self._callbacks.append(callback)
 
-    def unregister_callback(self, callback: Callable[[MiKettleStatus], None]):
+    def unregister_callback(self, callback: Callable[[], None]):
         if callback in self._callbacks:
             self._callbacks.remove(callback)
 
+    def _notify_listeners(self):
+        for cb in list(self._callbacks):
+            try:
+                cb()
+            except Exception:  # noqa: BLE001
+                _LOGGER.exception("Error in update listener")
+
+    # ------------------------------------------------------------------ reads
+
+    async def _read_device_info(self):
+        """Probe every standard GAP/DIS identity characteristic.
+
+        Not all are guaranteed present on this firmware (the GATT dump only
+        confirms 2A28); each read is best-effort and skipped if absent.
+        """
+        info: dict[str, str] = {}
+        for key, uuid in DEVICE_INFO_CHARS.items():
+            try:
+                raw = await self._client.read_gatt_char(uuid)
+            except Exception:  # noqa: BLE001 - characteristic not present
+                continue
+            try:
+                val = bytes(raw).decode("utf-8", errors="ignore").strip("\x00").strip()
+            except Exception:  # noqa: BLE001
+                continue
+            if val:
+                info[key] = val
+        self.dev_info = info
+        # Prefer Software Revision (2A28), fall back to Firmware Revision.
+        self.sw_version = info.get("sw") or info.get("fw")
+        _LOGGER.debug("Device info: %s", info)
+
+    async def _read_presets(self):
+        """Read the 10-byte gear table (AA03) and decode the 5 presets."""
+        try:
+            raw = await self._client.read_gatt_char(UUID_READ_MODE_CONFIG)
+            presets = self._parse_presets(bytes(raw))
+            if presets:
+                self.presets = presets
+                self._notify_listeners()
+        except Exception as e:  # noqa: BLE001
+            _LOGGER.debug("Could not read presets: %s", e)
+
+    # ----------------------------------------------------------------- writes
+
+    async def set_preset(self, index: int, temperature: int | None = None,
+                         hours: float | None = None):
+        """Modify one preset's temperature and/or keep-warm time (AA04).
+
+        Read-modify-write of the whole 10-byte gear table so the other four
+        presets are preserved.
+        """
+        if not self.is_login:
+            raise ConnectionError("Not authenticated")
+        if not 0 <= index < PRESET_COUNT:
+            raise ValueError(f"preset index out of range: {index}")
+
+        raw = await self._client.read_gatt_char(UUID_READ_MODE_CONFIG)
+        data = bytearray(raw)
+        if len(data) != PRESET_CONFIG_LEN:
+            raise ValueError(f"Invalid gear-table length: {len(data)}")
+
+        if temperature is not None:
+            data[index * 2] = int(temperature)
+        if hours is not None:
+            data[index * 2 + 1] = int(round(hours * DURATION_UNITS_PER_HOUR))
+
+        # AA04 is a WRITE (with response) characteristic — write-without-response
+        # is silently dropped by the firmware (verified over the air).
+        await self._client.write_gatt_char(UUID_WRITE_MODE_CONFIG, data, response=True)
+        # Optimistically refresh local copy.
+        self.presets = self._parse_presets(bytes(data))
+        self._notify_listeners()
+
+    async def set_gear(self, gear: int):
+        """Select the active preset (AA01 byte 0)."""
+        await self._write_mode(gear=gear)
+
+    async def set_warm_mode(self, warm_mode: int):
+        """Set the keep-warm mode (AA01 byte 1 / warmMode)."""
+        await self._write_mode(warm_mode=warm_mode)
+
+    async def _write_mode(self, gear: int | None = None, warm_mode: int | None = None):
+        """Write AA01 = [gear, warmMode], preserving whichever isn't given."""
+        if not self.is_login:
+            raise ConnectionError("Not authenticated")
+        cur_gear = self.status.gear if self.status else 0
+        cur_warm = self.status.warm_mode if self.status else 0
+        g = cur_gear if gear is None else int(gear)
+        w = cur_warm if warm_mode is None else int(warm_mode)
+        # AA01 is WRITE-with-response; response=False is dropped (verified OTA).
+        await self._client.write_gatt_char(UUID_WARM_SETTING_1, bytes([g & 0xFF, w & 0xFF]),
+                                           response=True)
+
+    async def set_memory(self, memory: bool):
+        await self._write_flags(memory=1 if memory else 0)
+
+    async def set_reboil(self, reboil: bool):
+        await self._write_flags(reboil=1 if reboil else 0)
+
+    async def _write_flags(self, memory: int | None = None, reboil: int | None = None):
+        """Write AA05 = [memory, reboil]. reboil is tracked locally (not readable)."""
+        if not self.is_login:
+            raise ConnectionError("Not authenticated")
+        cur_mem = int(self.status.memory) if self.status else 0
+        m = cur_mem if memory is None else int(memory)
+        r = self._reboil if reboil is None else int(reboil)
+        # AA05 is WRITE-with-response; response=False is dropped (verified OTA).
+        await self._client.write_gatt_char(UUID_WARM_SETTING_2, bytes([m & 0xFF, r & 0xFF]),
+                                           response=True)
+        self._reboil = r
+
+    @property
+    def reboil(self) -> bool:
+        return bool(self._reboil)
+
+    # --------------------------------------------------------- auth handshake
+
     async def _authenticate(self):
         _LOGGER.debug("Starting authentication handshake")
-        
+
         await self._write(UUID_AUTH_INIT, OP_AUTH_INIT_1)
         await self._write(UUID_AUTH_INIT, OP_AUTH_INIT_2)
-        
+
         data = await self._wait_for_data(UUID_AUTH_INIT)
         if OP_ALREADY_LOGIN in data:
             _LOGGER.debug("Already logged in")
@@ -99,17 +263,17 @@ class MiKettleProDevice:
             return
 
         await self._write(UUID_AUTH, OP_PREPARE_RAND, expect_in_response=ACK_READY)
-        
+
         self._app_random = os.urandom(16)
         rand_payload = b"\x01\x00" + self._app_random
         await self._write(UUID_AUTH, rand_payload, expect_in_response=ACK_SUCCESS)
-        
+
         await self._wait_for_handle_response(UUID_AUTH, OP_DEV_PREPARE_RAND, self._handle_dev_random)
         await self._wait_for_handle_response(UUID_AUTH, OP_DEV_PREPARE_TOKEN, self._handle_dev_token)
-        
+
         await self._write(UUID_AUTH, OP_PREPARE_TOKEN, expect_in_response=ACK_READY)
         await self._send_app_token()
-        
+
         await self._wait_for_handle_response(UUID_AUTH_INIT, OP_SUCCESS, self._handle_login_success)
 
     async def _handle_dev_random(self):
@@ -118,41 +282,41 @@ class MiKettleProDevice:
         key = self._extract_key_from_chunks(data)
         if not key or len(key) != 16:
             raise ValueError("Failed to receive valid device random number")
-        
+
         self._dev_random = key
         await self._write(UUID_AUTH, ACK_SUCCESS)
         self._derive_keys()
 
     async def _handle_dev_token(self):
         await self._write(UUID_AUTH, ACK_READY)
-        
+
         chunks = []
         for _ in range(5):
             new_chunks = await self._wait_for_data(UUID_AUTH, timeout=1.0, single=False)
             if new_chunks:
                 chunks.extend(new_chunks)
-            
+
             current_payload = self._extract_key_from_chunks(chunks)
             if len(current_payload) >= 32:
                 break
-                
+
         dev_token_sig = self._extract_key_from_chunks(chunks)
-        
+
         if len(dev_token_sig) != 32:
             raise ValueError(f"Invalid device signature length: expected 32, got {len(dev_token_sig)}")
-        
+
         if not self._verify_device_signature(dev_token_sig):
             raise ValueError("Device signature verification failed")
-            
+
         await self._write(UUID_AUTH, ACK_SUCCESS)
 
     async def _send_app_token(self):
         salt = self._app_random + self._dev_random
         app_sig = hmac.new(self._app_key, salt, hashlib.sha256).digest()
-        
+
         part1 = b"\x01\x00" + app_sig[:18]
         part2 = b"\x02\x00" + app_sig[18:]
-        
+
         await self._write(UUID_AUTH, part1)
         await self._write(UUID_AUTH, part2, expect_in_response=ACK_SUCCESS, wait_single=False)
 
@@ -162,7 +326,7 @@ class MiKettleProDevice:
 
     def _derive_keys(self):
         salt = self._app_random + self._dev_random
-        
+
         hkdf = HKDF(
             algorithm=hashes.SHA256(),
             length=64,
@@ -170,7 +334,7 @@ class MiKettleProDevice:
             info=b"mible-login-info"
         )
         derived = hkdf.derive(self._token)
-        
+
         self._dev_key = derived[:16]
         self._app_key = derived[16:32]
         self._dev_iv = derived[32:36]
@@ -186,14 +350,14 @@ class MiKettleProDevice:
         if hmac.compare_digest(sig, expected_sig):
             _LOGGER.info("Device signature verified")
             return True
-        
+
         _LOGGER.warning("Standard verification failed, trying alternatives...")
-        
+
         tokens_to_try = [self._token, self._token_str.encode("utf-8")]
         salts_to_try = [self._app_random + self._dev_random, self._dev_random + self._app_random]
         info_strings = [b"mible-login-info", b"mible-setup-info"]
         key_indices = [(0, 16), (16, 32)]
-        
+
         for token_bytes in tokens_to_try:
             for hkdf_salt in salts_to_try:
                 for info_bytes in info_strings:
@@ -207,13 +371,13 @@ class MiKettleProDevice:
                         derived = hkdf.derive(token_bytes)
                     except Exception:
                         continue
-                    
+
                     for key_start, key_end in key_indices:
                         verify_key = derived[key_start:key_end]
-                        
+
                         for hmac_input in [self._dev_random + self._app_random, self._app_random + self._dev_random]:
                             expected = hmac.new(verify_key, hmac_input, hashlib.sha256).digest()
-                            
+
                             if hmac.compare_digest(sig, expected):
                                 _LOGGER.info("Device signature verified with alternative params")
                                 self._dev_key = derived[:16]
@@ -222,77 +386,75 @@ class MiKettleProDevice:
                                 self._app_iv = derived[36:40]
                                 self._token = token_bytes
                                 return True
-        
+
         _LOGGER.error("Device signature verification failed for all combinations")
         return False
 
-    async def refresh_status(self):
-        if not self.is_login:
-            return
-
-    async def set_mode(self, warm_temp=None, heat_temp=None):
-        if not self.is_login:
-            raise ConnectionError("Not authenticated")
-
-        data = await self._client.read_gatt_char(UUID_READ_MODE_CONFIG)
-        if not data or len(data) != 10:
-            raise ValueError("Invalid mode config data")
-
-        current_data = bytearray(data)
-
-        if warm_temp is not None:
-            idx = WARM_INDEX * 2
-            current_data[idx] = int(warm_temp)
-            current_data[idx + 1] = WARM_KEEP_DURATION
-
-        if heat_temp is not None:
-            idx = HEAT_INDEX * 2
-            current_data[idx] = int(heat_temp)
-            current_data[idx + 1] = HEAT_MAINTENANCE_DURATION
-
-        await self._client.write_gatt_char(UUID_WRITE_MODE_CONFIG, current_data, response=False)
+    # -------------------------------------------------------- notify handling
 
     def _handle_notification(self, sender, data):
-        matched_uuid = None
-        for known_uuid in [UUID_AUTH, UUID_AUTH_INIT, UUID_WARM_STATUS]:
-            if str(sender.uuid).lower() == known_uuid.lower():
-                matched_uuid = known_uuid
-                break
-        
-        if matched_uuid == UUID_WARM_STATUS:
-            status = self._parse_status(data)
+        uuid = str(sender.uuid).lower()
+
+        if uuid == UUID_WARM_STATUS.lower():
+            status = self._parse_status(bytes(data))
             if status:
-                for cb in self._callbacks:
-                    cb(status)
-        
-        if matched_uuid in [UUID_AUTH, UUID_AUTH_INIT]:
-            if matched_uuid not in self._received_data:
-                self._received_data[matched_uuid] = []
-            self._received_data[matched_uuid].append(data)
-            
-            if matched_uuid in self._notify_events:
-                self._notify_events[matched_uuid].set()
+                self.status = status
+                self._notify_listeners()
+            return
+
+        if uuid == UUID_READ_MODE_CONFIG.lower():
+            presets = self._parse_presets(bytes(data))
+            if presets:
+                self.presets = presets
+                self._notify_listeners()
+            return
+
+        if uuid in (UUID_AUTH.lower(), UUID_AUTH_INIT.lower()):
+            key = UUID_AUTH if uuid == UUID_AUTH.lower() else UUID_AUTH_INIT
+            self._received_data.setdefault(key, []).append(data)
+            if key in self._notify_events:
+                self._notify_events[key].set()
 
     def _parse_status(self, data: bytes) -> MiKettleStatus | None:
         if len(data) < 11:
             return None
-        
-        action_id = int(data[0])
-        mode_id = int(data[4])
-        
+
+        status_code = int(data[0])
+        error_code = int(data[3])
+        warm_mode = int(data[6])
+
         return MiKettleStatus(
-            action=MI_ACTION_MAP.get(action_id, "unknown"),
-            mode=mode_id,
-            mode_desc=CUSTOME_MODE_ACTION_MAP.get(mode_id, "unknown"),
+            status_code=status_code,
+            action=MI_ACTION_MAP.get(status_code, "unknown"),
+            error_code=error_code,
+            error=MI_ERROR_MAP.get(error_code, "unknown"),
+            gear=int(data[4]),
             current_temperature=int(data[5]),
-            warm_after_boil=bool(data[6]),
-            warm_after_take_off=bool(data[10])
+            warm_mode=warm_mode,
+            warm_mode_desc=WARM_MODE_MAP.get(warm_mode, "unknown"),
+            warm_minutes=int.from_bytes(data[7:9], "little"),
+            memory=bool(data[10]),
+            done=bool(data[2]),
         )
+
+    def _parse_presets(self, data: bytes) -> list[MiKettlePreset] | None:
+        if len(data) < PRESET_CONFIG_LEN:
+            return None
+        return [
+            MiKettlePreset(
+                index=i,
+                temperature=int(data[i * 2]),
+                hours=int(data[i * 2 + 1]) / DURATION_UNITS_PER_HOUR,
+            )
+            for i in range(PRESET_COUNT)
+        ]
+
+    # --------------------------------------------------------- low-level I/O
 
     async def _write(self, uuid, data, expect_in_response=None, wait_single=True):
         await self._client.write_gatt_char(uuid, data, response=False)
         await asyncio.sleep(0.05)
-        
+
         if expect_in_response:
             resp = await self._wait_for_data(uuid, single=wait_single)
             if expect_in_response not in resp:
@@ -306,7 +468,7 @@ class MiKettleProDevice:
                 await asyncio.wait_for(evt.wait(), timeout)
             except asyncio.TimeoutError:
                 pass
-        
+
         result = []
         if uuid in self._received_data:
             while self._received_data[uuid]:

@@ -1,68 +1,107 @@
-
-"""Switch platform for Mi Kettle Pro integration."""
-
+"""Switch platform — memory + reboil flags (AA05 [memory, reboil])."""
 from __future__ import annotations
 
 import logging
+
 from homeassistant.components.switch import SwitchEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
-from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN
 from .coordinator import MiKettleProCoordinator
+from .entity import MiKettleProEntity
 
 _LOGGER = logging.getLogger(__name__)
+
 
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: ConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
-    """Set up Mi Kettle Pro switches from a config entry."""
     coordinator: MiKettleProCoordinator = hass.data[DOMAIN][entry.entry_id]
-    
-    # We only add the switch if we have data or blindly add it
     async_add_entities([
-        MiKettleProAutoKeepWarmSwitch(coordinator, entry)
+        MiKettleProWarmAfterBoilSwitch(coordinator),
+        MiKettleProMemorySwitch(coordinator),
+        MiKettleProReboilSwitch(coordinator),
     ])
 
-class MiKettleProAutoKeepWarmSwitch(CoordinatorEntity, SwitchEntity):
-    """Representation of a Mi Kettle Pro auto keep-warm switch."""
 
-    _attr_has_entity_name = True
-    _attr_translation_key = "auto_keep_warm"
-    _attr_unique_id = "auto_keep_warm_after_liftoff"
+class MiKettleProWarmAfterBoilSwitch(MiKettleProEntity, SwitchEntity):
+    """AA01 byte 1 — 'warmMode'. In the Mi Home app this is the toggle
+    "Automatic heat preservation after boiling" (auto keep-warm once boiled).
+    State reflected from AA02 byte 6. Firmware stores the byte unclamped;
+    we write 1 (on) / 0 (off) to match the app."""
+
+    _attr_translation_key = "warm_after_boil"
     _attr_icon = "mdi:kettle-steam"
-
-    def __init__(self, coordinator: MiKettleProCoordinator, entry: ConfigEntry) -> None:
-        """Initialize."""
-        super().__init__(coordinator)
-        self._entry = entry
-        self._attr_device_info = {
-            "identifiers": {(DOMAIN, entry.entry_id)},
-            "name": entry.data.get("device_name", "Mi Kettle Pro"),
-            "manufacturer": "Xiaomi",
-            "model": "Mi Kettle Pro",
-        }
 
     @property
     def unique_id(self):
-        return f"{self.coordinator.mac_address}_auto_keep_warm"
+        return f"{self._mac}_warm_after_boil"
 
     @property
     def is_on(self) -> bool | None:
-        """Return true if the switch is on."""
-        if not self.coordinator.data:
+        if not self.coordinator.status:
             return None
-        return self.coordinator.data.warm_after_take_off
+        return bool(self.coordinator.status.warm_mode)
 
     async def async_turn_on(self, **kwargs):
-        """Turn the switch on."""
-        # Protocol detail unknown for this specific toggle.
-        _LOGGER.warning("Turn on Auto Keep Warm not implemented in protocol yet")
+        await self.coordinator.device.set_warm_mode(1)
+        self.async_write_ha_state()
 
     async def async_turn_off(self, **kwargs):
-        """Turn the switch off."""
-        _LOGGER.warning("Turn off Auto Keep Warm not implemented in protocol yet")
+        await self.coordinator.device.set_warm_mode(0)
+        self.async_write_ha_state()
+
+
+class MiKettleProMemorySwitch(MiKettleProEntity, SwitchEntity):
+    """AA05 byte 0 — 'memory' flag. State reflected from AA02 byte 10."""
+
+    _attr_translation_key = "memory"
+    _attr_icon = "mdi:content-save-cog"
+
+    @property
+    def unique_id(self):
+        return f"{self._mac}_memory"
+
+    @property
+    def is_on(self) -> bool | None:
+        return self.coordinator.status.memory if self.coordinator.status else None
+
+    async def async_turn_on(self, **kwargs):
+        await self.coordinator.device.set_memory(True)
+        self.async_write_ha_state()
+
+    async def async_turn_off(self, **kwargs):
+        await self.coordinator.device.set_memory(False)
+        self.async_write_ha_state()
+
+
+class MiKettleProReboilSwitch(MiKettleProEntity, SwitchEntity):
+    """AA05 byte 1 — 'reboil' flag.
+
+    Write-only: firmware never refreshes AA02 byte 9, so the device cannot be
+    read back. State is optimistic (last value we wrote this session).
+    """
+
+    _attr_translation_key = "reboil"
+    _attr_icon = "mdi:kettle-steam-outline"
+    _attr_assumed_state = True
+
+    @property
+    def unique_id(self):
+        return f"{self._mac}_reboil"
+
+    @property
+    def is_on(self) -> bool | None:
+        return self.coordinator.device.reboil if self.coordinator.device else None
+
+    async def async_turn_on(self, **kwargs):
+        await self.coordinator.device.set_reboil(True)
+        self.async_write_ha_state()
+
+    async def async_turn_off(self, **kwargs):
+        await self.coordinator.device.set_reboil(False)
+        self.async_write_ha_state()
