@@ -199,7 +199,9 @@ class MiKettleProDevice:
         if hours is not None:
             data[index * 2 + 1] = int(round(hours * DURATION_UNITS_PER_HOUR))
 
-        await self._client.write_gatt_char(UUID_WRITE_MODE_CONFIG, data, response=False)
+        # AA04 is a WRITE (with response) characteristic — write-without-response
+        # is silently dropped by the firmware (verified over the air).
+        await self._client.write_gatt_char(UUID_WRITE_MODE_CONFIG, data, response=True)
         # Optimistically refresh local copy.
         self.presets = self._parse_presets(bytes(data))
         self._notify_listeners()
@@ -220,8 +222,9 @@ class MiKettleProDevice:
         cur_warm = self.status.warm_mode if self.status else 0
         g = cur_gear if gear is None else int(gear)
         w = cur_warm if warm_mode is None else int(warm_mode)
+        # AA01 is WRITE-with-response; response=False is dropped (verified OTA).
         await self._client.write_gatt_char(UUID_WARM_SETTING_1, bytes([g & 0xFF, w & 0xFF]),
-                                           response=False)
+                                           response=True)
 
     async def set_memory(self, memory: bool):
         await self._write_flags(memory=1 if memory else 0)
@@ -236,8 +239,9 @@ class MiKettleProDevice:
         cur_mem = int(self.status.memory) if self.status else 0
         m = cur_mem if memory is None else int(memory)
         r = self._reboil if reboil is None else int(reboil)
+        # AA05 is WRITE-with-response; response=False is dropped (verified OTA).
         await self._client.write_gatt_char(UUID_WARM_SETTING_2, bytes([m & 0xFF, r & 0xFF]),
-                                           response=False)
+                                           response=True)
         self._reboil = r
 
     @property
