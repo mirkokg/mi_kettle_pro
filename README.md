@@ -1,5 +1,5 @@
 # Mi Kettle Pro - Home Assistant integration for remote control of the Xiaomi Mi Smart Kettle Pro
-![Product](https://raw.githubusercontent.com/asruda/mi_kettle_pro/master/pictures/mi_kettle_pro.png)
+![Product](https://raw.githubusercontent.com/mirkokg/mi_kettle_pro/main/pictures/mi_kettle_pro.png)
 
 This project adds support for the Xiaomi Kettle Pro to Home Assistant. It establishes a direct local connection to your kettle, which allows you to control it from anywhere using Home Assistant. Currently, it is confirmed to work with the `yunmi.kettle.v9` and should support `v10` to `v16`. If your Kettle Pro is still your faithful companion today, please give it a try!
 
@@ -32,7 +32,7 @@ HACS: 2.0.5+
 ### 1. Install using [HACS](https://hacs.xyz/)
 **Click**
 
-[![Open your Home Assistant instance and open the Mi Smart Kettle Pro integration inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=asruda&repository=mi_kettle_pro&category=integration)
+[![Open your Home Assistant instance and open the Mi Smart Kettle Pro integration inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=mirkokg&repository=mi_kettle_pro&category=integration)
 
 Then, Open HACS > Search `Mi Smart Kettle Pro` and click **DOWNLOAD** 
 
@@ -40,12 +40,12 @@ Then, Open HACS > Search `Mi Smart Kettle Pro` and click **DOWNLOAD**
 
 ```bash
 cd /tmp
-git clone https://github.com/asruda/mi_kettle_pro.git
+git clone https://github.com/mirkokg/mi_kettle_pro.git
 cd mi_kettle_pro
 ./install.sh <your HA directory>/config
 ```
 
-### 3: Download [Releases](https://github.com/asruda/mi_kettle_pro/releases) and Copy Manually
+### 3: Download [Releases](https://github.com/mirkokg/mi_kettle_pro/releases) and Copy Manually
 
 copy `mi_kettle_pro/custom_components/xiaomi_home` folder to `<HA Directory>/config/custom_components` folder in your Home Assistant.
 
