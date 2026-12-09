@@ -14,6 +14,7 @@ from .const import (
     PRESET_COUNT,
     MIN_PRESET_TEMP,
     MAX_PRESET_TEMP,
+    PRESET_TEMP_STEP,
     MIN_PRESET_HOURS,
     MAX_PRESET_HOURS,
 )
@@ -56,7 +57,7 @@ class MiKettleProPresetTemperature(_PresetNumber):
     _attr_native_unit_of_measurement = UnitOfTemperature.CELSIUS
     _attr_native_min_value = MIN_PRESET_TEMP
     _attr_native_max_value = MAX_PRESET_TEMP
-    _attr_native_step = 1.0
+    _attr_native_step = PRESET_TEMP_STEP
     _attr_icon = "mdi:thermometer"
 
     def __init__(self, coordinator, index):

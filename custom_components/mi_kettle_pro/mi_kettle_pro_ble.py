@@ -55,6 +55,7 @@ class MiKettleStatus:
     warm_mode: int            # byte 6
     warm_mode_desc: str       # WARM_MODE_MAP[warm_mode]
     warm_minutes: int         # bytes 7-8 LE — keep-warm elapsed (valid while keeping warm)
+    reboil: bool              # byte 9 — reported state (the Mi Home plugin reads datas[9])
     memory: bool              # byte 10
     done: bool                # byte 2 (derived boolean)
 
@@ -433,6 +434,7 @@ class MiKettleProDevice:
             warm_mode=warm_mode,
             warm_mode_desc=WARM_MODE_MAP.get(warm_mode, "unknown"),
             warm_minutes=int.from_bytes(data[7:9], "little"),
+            reboil=bool(data[9]),
             memory=bool(data[10]),
             done=bool(data[2]),
         )

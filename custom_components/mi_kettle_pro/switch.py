@@ -80,15 +80,12 @@ class MiKettleProMemorySwitch(MiKettleProEntity, SwitchEntity):
 
 
 class MiKettleProReboilSwitch(MiKettleProEntity, SwitchEntity):
-    """AA05 byte 1 — 'reboil' flag.
-
-    Write-only: firmware never refreshes AA02 byte 9, so the device cannot be
-    read back. State is optimistic (last value we wrote this session).
-    """
+    """Reboil flag. Written via AA05 byte 1, reported back in AA02 byte 9 —
+    the Mi Home plugin reads it from the status packet (datas[9]), same as
+    memory (datas[10]), so it's a normal confirmable toggle."""
 
     _attr_translation_key = "reboil"
     _attr_icon = "mdi:kettle-steam-outline"
-    _attr_assumed_state = True
 
     @property
     def unique_id(self):
@@ -96,7 +93,7 @@ class MiKettleProReboilSwitch(MiKettleProEntity, SwitchEntity):
 
     @property
     def is_on(self) -> bool | None:
-        return self.coordinator.device.reboil if self.coordinator.device else None
+        return self.coordinator.status.reboil if self.coordinator.status else None
 
     async def async_turn_on(self, **kwargs):
         await self.coordinator.device.set_reboil(True)
