@@ -117,11 +117,11 @@ class MiKettleProCard extends HTMLElement {
         .mkp-hero .d2 { width: 80px; height: 80px; right: 18px; bottom: 70px; background: rgba(255,255,255,0.07); }
         .mkp-hero .d3 { width: 46px; height: 46px; left: 74px; top: 74px; background: rgba(255,255,255,0.06); }
 
-        .mkp-waves { position: absolute; left: 0; right: 0; bottom: 20px; height: ${WAVE_H}px;
+        .mkp-waves { position: absolute; left: 0; right: 0; bottom: 8px; height: ${WAVE_H}px;
           z-index: 1; overflow: hidden; pointer-events: none; }
         .mkp-waves svg { position: absolute; left: 0; bottom: 0; width: ${WAVE_W}px; height: ${WAVE_H}px; will-change: transform; }
-        .mkp-waves .w1 { opacity: .55; animation: mkp-w1 var(--wavedur, 6s) linear infinite; }
-        .mkp-waves .w2 { opacity: .40; animation: mkp-w2 var(--wavedur, 6s) linear infinite; }
+        .mkp-waves .w1 { opacity: .34; animation: mkp-w1 var(--wavedur, 6s) linear infinite; }
+        .mkp-waves .w2 { opacity: .22; animation: mkp-w2 var(--wavedur, 6s) linear infinite; }
         .mkp-waves path { transition: fill 1.2s ease; }
         .mkp-hero.lvloff .mkp-waves svg { animation: none; }
         @keyframes mkp-w1 { from { transform: translateX(0); } to { transform: translateX(-${WAVE_TILE}px); } }
@@ -144,7 +144,7 @@ class MiKettleProCard extends HTMLElement {
         .mkp-status { font-size: 15px; opacity: .95; min-height: 20px; }
 
         .mkp-sheet { position: relative; z-index: 4; background: var(--sheet); border-radius: 18px 18px 0 0;
-          margin-top: -30px; padding: 20px 18px 18px; }
+          margin-top: -30px; padding: 22px 26px 22px; }
         .mkp-h { font-size: 16px; font-weight: 600; color: var(--fg); margin: 0 0 16px; }
         .mkp-gears { display: flex; justify-content: space-between; gap: 6px; margin-bottom: 22px; }
         .mkp-gear { flex: 1; aspect-ratio: 1; max-width: 62px; border-radius: 50%; display: flex; align-items: center;
