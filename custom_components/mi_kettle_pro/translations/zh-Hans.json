@@ -99,6 +99,20 @@
       "scheduled_heating": {
         "name": "定时加热"
       }
+    },
+    "event": {
+      "heating_cycle": {
+        "name": "加热周期",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "boil_finished": "烧水完成",
+              "target_reached": "已达到目标温度",
+              "stopped": "加热已停止"
+            }
+          }
+        }
+      }
     }
   },
   "options": {
