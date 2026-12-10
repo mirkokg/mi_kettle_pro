@@ -94,7 +94,10 @@ class MiKettleProCard extends HTMLElement {
       <style>
         ha-card.mkp { overflow: hidden; border-radius: 16px; padding: 0;
           --sheet:#fff; --fg:#333; --fg2:#666; --gborder:#E4E4E4; --gtext:#B2B2B2;
-          --track:rgba(223,226,227,0.45); --endmax:#B2B2B2; }
+          --track:rgba(223,226,227,0.45); --endmax:#B2B2B2;
+          --mkp-glow:#21334A; --mkp-base:#21334A;
+          transition: --mkp-glow 2s ease, --mkp-base 2s ease, --bubcolor 2s ease;
+          background: linear-gradient(180deg, var(--mkp-base) 0%, var(--mkp-glow) 100%); }
         ha-card.mkp.dark {
           --sheet:#000; --fg:#fff; --fg2:#9A9A9A; --gborder:#3A3A3C; --gtext:#8E8E93;
           --track:rgba(255,255,255,0.14); --endmax:#8E8E93; }
@@ -105,11 +108,7 @@ class MiKettleProCard extends HTMLElement {
         @property --mkp-base { syntax: "<color>"; inherits: true; initial-value: #21334A; }
         @property --bubcolor { syntax: "<color>"; inherits: true; initial-value: rgba(255,255,255,0.18); }
 
-        .mkp-hero { position: relative; padding: 26px 20px 62px; text-align: center; color: #fff;
-          overflow: hidden;
-          --mkp-glow: #21334A; --mkp-base: #21334A;
-          transition: --mkp-glow 1.2s ease, --mkp-base 1.2s ease, --bubcolor 1.2s ease;
-          background: linear-gradient(180deg, var(--mkp-glow) 0%, var(--mkp-base) 58%); }
+        .mkp-hero { position: relative; z-index: 1; padding: 26px 20px 60px; text-align: center; color: #fff; }
         .mkp-hero > .mkp-fg { position: relative; z-index: 3; }
         .mkp-hero .decor { position: absolute; z-index: 0; border-radius: 50%;
           background: rgba(255,255,255,0.09); pointer-events: none; }
@@ -117,12 +116,12 @@ class MiKettleProCard extends HTMLElement {
         .mkp-hero .d2 { width: 80px; height: 80px; right: 18px; bottom: 70px; background: rgba(255,255,255,0.07); }
         .mkp-hero .d3 { width: 46px; height: 46px; left: 74px; top: 74px; background: rgba(255,255,255,0.06); }
 
-        .mkp-waves { position: absolute; left: 0; right: 0; bottom: 8px; height: ${WAVE_H}px;
+        .mkp-waves { position: absolute; left: 0; right: 0; bottom: -4px; height: ${WAVE_H}px;
           z-index: 1; overflow: hidden; pointer-events: none; }
         .mkp-waves svg { position: absolute; left: 0; bottom: 0; width: ${WAVE_W}px; height: ${WAVE_H}px; will-change: transform; }
         .mkp-waves .w1 { opacity: .34; animation: mkp-w1 var(--wavedur, 6s) linear infinite; }
         .mkp-waves .w2 { opacity: .22; animation: mkp-w2 var(--wavedur, 6s) linear infinite; }
-        .mkp-waves path { transition: fill 1.2s ease; }
+        .mkp-waves path { transition: fill 2s ease; }
         .mkp-hero.lvloff .mkp-waves svg { animation: none; }
         @keyframes mkp-w1 { from { transform: translateX(0); } to { transform: translateX(-${WAVE_TILE}px); } }
         @keyframes mkp-w2 { from { transform: translateX(-${WAVE_TILE}px); } to { transform: translateX(0); } }
@@ -143,24 +142,26 @@ class MiKettleProCard extends HTMLElement {
         .mkp-temp .big { font-size: 72px; } .mkp-temp .unit { font-size: 24px; position: relative; top: 14px; margin-left: 2px; }
         .mkp-status { font-size: 15px; opacity: .95; min-height: 20px; }
 
-        .mkp-sheet { position: relative; z-index: 4; background: var(--sheet); border-radius: 18px 18px 0 0;
-          margin-top: -30px; padding: 24px 30px 24px; }
-        .mkp-h { font-size: 16px; font-weight: 600; color: var(--fg); margin: 0 0 16px; }
-        .mkp-gears { display: flex; justify-content: space-between; gap: 6px; margin-bottom: 22px; }
-        .mkp-gear { flex: 1; aspect-ratio: 1; max-width: 62px; border-radius: 50%; display: flex; align-items: center;
-          justify-content: center; cursor: pointer; border: 1.5px solid var(--gborder); color: var(--gtext);
-          font-size: 15px; font-weight: 500; background: transparent; transition: all .15s; user-select: none; }
-        .mkp-gear .u { font-size: 10px; align-self: flex-start; margin-top: 10px; margin-left: 1px; }
+        /* white panel inset 10px (g_space) so the animated background shows on all sides */
+        .mkp-sheet { position: relative; z-index: 2; background: var(--sheet); border-radius: 16px;
+          margin: -30px 10px 10px; padding: 22px 20px 20px; }
+        .mkp-h { font-size: 15px; font-weight: 500; color: var(--fg); margin: 0 0 16px; }
+        .mkp-gears { display: flex; justify-content: space-between; margin-bottom: 20px; }
+        .mkp-gear { width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center;
+          justify-content: center; cursor: pointer; border: 1px solid #B0B6B8; color: #B0B6B8;
+          background: transparent; transition: all .15s; user-select: none; line-height: 1; }
+        .mkp-gear .t { font-size: 17px; font-weight: 400; letter-spacing: 0; }
+        .mkp-gear .u { font-size: 9px; font-weight: 500; align-self: flex-start; margin-top: 6px; margin-left: 1.5px; }
         .mkp-gear.active { background: ${ACCENT}; border-color: ${ACCENT}; color: #fff; }
 
         .mkp-row { margin-bottom: 18px; }
         .mkp-row .lbl { font-size: 14px; color: var(--fg); margin-bottom: 10px; }
         .mkp-row .lbl .sep { color: var(--gborder); margin: 0 8px; } .mkp-row .lbl .val { color: var(--fg2); }
         .mkp-slider { position: relative; height: 46px; border-radius: 23px; background: var(--track); overflow: hidden; }
-        .mkp-slider .fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 23px; background: ${ACCENT}; width: 0%; transition: width .08s linear; }
-        .mkp-slider .endmin { position: absolute; left: 16px; top: 0; bottom: 0; display: flex; align-items: center; font-size: 13px; color: rgba(255,255,255,0.8); z-index: 2; }
-        .mkp-slider .endmax { position: absolute; right: 18px; top: 0; bottom: 0; display: flex; align-items: center; font-size: 13px; color: var(--endmax); z-index: 1; }
-        .mkp-slider .knob { position: absolute; top: 50%; width: 42px; height: 42px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,0.22); transform: translate(-50%, -50%); z-index: 3; left: 21px; }
+        .mkp-slider .fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 23px; background: ${ACCENT}; width: 0%; }
+        .mkp-slider .endmin { position: absolute; left: 18px; top: 0; bottom: 0; display: flex; align-items: center; font-size: 13px; color: rgba(255,255,255,0.85); z-index: 2; transition: opacity .15s; }
+        .mkp-slider .endmax { position: absolute; right: 18px; top: 0; bottom: 0; display: flex; align-items: center; font-size: 13px; color: var(--endmax); z-index: 1; transition: opacity .15s; }
+        .mkp-slider .knob { position: absolute; top: 50%; width: 36px; height: 36px; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,0.20); transform: translate(-50%, -50%); z-index: 3; left: 23px; }
         .mkp-slider input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; z-index: 4; }
       </style>
       <ha-card class="mkp">
@@ -236,14 +237,20 @@ class MiKettleProCard extends HTMLElement {
 
   _paint(root, min, max, val, unit) {
     const pct = max > min ? Math.max(0, Math.min(1, (val - min) / (max - min))) : 0;
-    // Knob centre and fill edge share ONE position so they always move together
-    // (no gap, no drift while dragging). Travel is inset by the knob radius (21px)
-    // so the 42px knob stays inside the pill; the fill ends exactly under the knob.
-    const pos = `calc(21px + ${pct} * (100% - 42px))`;
-    root.querySelector(".fill").style.width = pos;
-    root.querySelector(".knob").style.left = pos;
+    // Knob (34px, r=17) is inset 6px from the pill ends; the orange fill WRAPS the knob,
+    // ending 6px past the knob's right edge — so the knob sits inside the fill and both
+    // grow together while dragging (matches the Mi Home reference slider).
+    const travel = `${pct} * (100% - 46px)`;              // 46 = 2 * (6 margin + 17 radius)
+    root.querySelector(".knob").style.left = `calc(23px + ${travel})`;
+    root.querySelector(".fill").style.width = `calc(46px + ${travel})`;
     root.querySelector(".endmin").textContent = `${min}${unit}`;
     root.querySelector(".endmax").textContent = `${max}${unit}`;
+    // fade an end label out when the knob would overlap it
+    const w = root.clientWidth || 300;
+    const knobLeft = 5 + pct * (w - 46);
+    const knobRight = 41 + pct * (w - 46);
+    root.querySelector(".endmin").style.opacity = knobLeft < 74 ? "0" : "1";
+    root.querySelector(".endmax").style.opacity = knobRight > (w - 74) ? "0" : "1";
   }
 
   _level() {
@@ -271,15 +278,20 @@ class MiKettleProCard extends HTMLElement {
 
     const lvl = this._level();
     const L = LEVELS[lvl];
-    // set gradient via typed custom props so the change cross-fades (see @property above)
-    hero.style.setProperty("--mkp-glow", L.glow);
-    hero.style.setProperty("--mkp-base", L.base);
+    // gradient props live on the CARD so the FULL-card background (visible around the
+    // inset sheet) cross-fades; typed @property values interpolate. --bubcolor inherits
+    // down to the bubbles in the hero.
+    card.style.setProperty("--mkp-glow", L.glow);
+    card.style.setProperty("--mkp-base", L.base);
+    card.style.setProperty("--bubcolor", L.bub);
     hero.style.setProperty("--bubdur", `${L.bubdur}s`);
     hero.style.setProperty("--wavedur", `${L.wavedur}s`);
-    hero.style.setProperty("--bubcolor", L.bub);
     hero.classList.toggle("lvloff", lvl === "off");
     // style.fill (not the attribute) so the CSS transition on fill animates
+    const waves = hero.querySelector(".mkp-waves");
     hero.querySelectorAll(".mkp-waves path").forEach((p) => { p.style.fill = L.wave; });
+    // RN 10235.js: wave hidden when hot/disconnected; warm wave is shorter (height 20 vs 35)
+    if (waves) { waves.style.display = (lvl === "hot" || lvl === "off") ? "none" : ""; waves.style.transformOrigin = "bottom"; waves.style.transform = `scaleY(${lvl === "warm" ? 0.57 : 1})`; }
 
     const t = this._num(this._ent.temp);
     this.querySelector("#mkp-big").textContent = t === null ? "—" : Math.round(t);

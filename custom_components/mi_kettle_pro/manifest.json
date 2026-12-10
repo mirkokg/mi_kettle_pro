@@ -8,5 +8,5 @@
   "issue_tracker": "https://github.com/mirkokg/mi_kettle_pro/issues",
   "iot_class": "local_push",
   "requirements": ["bleak-retry-connector>=3.9.0", "bleak>=0.22.3"],
-  "version": "0.5.3"
+  "version": "0.6.0"
 }
