@@ -102,6 +102,20 @@
       "reboil": {
         "name": "Re-boil before keep warm"
       }
+    },
+    "event": {
+      "heating_cycle": {
+        "name": "Heating cycle",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "boil_finished": "Boil finished",
+              "target_reached": "Target temperature reached",
+              "stopped": "Heating stopped"
+            }
+          }
+        }
+      }
     }
   },
   "options": {

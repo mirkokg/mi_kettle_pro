@@ -16,6 +16,7 @@ _PLATFORMS: list[Platform] = [
     Platform.NUMBER,
     Platform.SELECT,
     Platform.SWITCH,
+    Platform.EVENT,
 ]
 
 # Lovelace card bundled with the integration — served and auto-loaded so no
