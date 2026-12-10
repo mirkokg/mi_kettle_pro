@@ -27,6 +27,8 @@ class MiKettleProCoordinator(DataUpdateCoordinator[Optional[MiKettleStatus]]):
         self._client = None
         self._loop_task = None
         self._fail_count = 0
+        self._adv_event: Optional[asyncio.Event] = None
+        self._unregister_adv = None
 
         super().__init__(
             hass,
@@ -61,6 +63,17 @@ class MiKettleProCoordinator(DataUpdateCoordinator[Optional[MiKettleStatus]]):
     # ----------------------------------------------------------------- setup
 
     async def async_setup(self):
+        self._adv_event = asyncio.Event()
+        # Wake the connect loop the instant the kettle advertises again, instead of
+        # polling every 10s — faster recovery and no hammering a dead proxy.
+        self._unregister_adv = bluetooth.async_register_callback(
+            self.hass,
+            self._on_advertisement,
+            bluetooth.BluetoothCallbackMatcher(
+                address=self.mac_address, connectable=True
+            ),
+            bluetooth.BluetoothScanningMode.PASSIVE,
+        )
         self._loop_task = self.hass.async_create_background_task(
             self._connection_loop(),
             name=f"{DOMAIN}_connection_loop",
@@ -68,6 +81,9 @@ class MiKettleProCoordinator(DataUpdateCoordinator[Optional[MiKettleStatus]]):
 
     async def async_shutdown(self):
         """Cancel the loop AND gracefully disconnect the BLE link."""
+        if self._unregister_adv:
+            self._unregister_adv()
+            self._unregister_adv = None
         if self._loop_task:
             self._loop_task.cancel()
             try:
@@ -102,8 +118,11 @@ class MiKettleProCoordinator(DataUpdateCoordinator[Optional[MiKettleStatus]]):
                     self.hass, self.mac_address, connectable=True
                 )
                 if not ble_device:
-                    _LOGGER.debug("Device %s not advertising, waiting...", self.mac_address)
-                    await asyncio.sleep(10)
+                    _LOGGER.debug(
+                        "Device %s not advertising, waiting for it to appear...",
+                        self.mac_address,
+                    )
+                    await self._wait_for_advertisement()
                     continue
 
                 _LOGGER.debug("Connecting to %s...", self.mac_address)
@@ -112,6 +131,11 @@ class MiKettleProCoordinator(DataUpdateCoordinator[Optional[MiKettleStatus]]):
                     ble_device,
                     self.mac_address,
                     disconnected_callback=self._on_disconnected,
+                    # Re-resolve the freshest BLEDevice on every retry so bleak picks
+                    # the best available proxy/route instead of a stale snapshot.
+                    ble_device_callback=lambda: bluetooth.async_ble_device_from_address(
+                        self.hass, self.mac_address, connectable=True
+                    ),
                 )
                 self._client = client
 
@@ -137,6 +161,24 @@ class MiKettleProCoordinator(DataUpdateCoordinator[Optional[MiKettleStatus]]):
             # clear before we try to re-auth.
             idx = min(self._fail_count, len(RECONNECT_BACKOFF) - 1)
             await asyncio.sleep(RECONNECT_BACKOFF[idx])
+
+    async def _wait_for_advertisement(self, timeout: float = 60.0):
+        """Block until the kettle advertises again (woken by the BT callback), with a
+        periodic fallback so we re-check even if no callback happens to fire."""
+        if not self._adv_event:
+            await asyncio.sleep(10)
+            return
+        self._adv_event.clear()
+        try:
+            await asyncio.wait_for(self._adv_event.wait(), timeout)
+        except asyncio.TimeoutError:
+            pass
+
+    @callback
+    def _on_advertisement(self, service_info, change):
+        """Fired by HA bluetooth whenever the kettle is seen advertising."""
+        if self._adv_event:
+            self._adv_event.set()
 
     def _on_disconnected(self, client):
         _LOGGER.warning("Disconnected from %s", self.mac_address)
