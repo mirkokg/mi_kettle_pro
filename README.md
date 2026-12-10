@@ -65,6 +65,23 @@ Add a new entry for one device in the Home Assistant UI:
 | Operational Mode | sensor | whether the device is controllable | value: `control`, `monitor` |
 | Current Temperature | sensor | current water temperature | |
 | Status | sensor | kettle status | value: `cooling`, `heating`, `keeping` `warm`, `idle` |
+| Heating cycle | event | fires when a heating cycle ends | event types: `boil_finished`, `target_reached` (heated to a lower keep-warm target), `stopped` (ended below boiling without reaching keep-warm); attributes `temperature`, `peak_temperature` |
+
+### Example: silent notification when the water has boiled
+```yaml
+automation:
+  - alias: Kettle boiled
+    triggers:
+      - trigger: state
+        entity_id: event.mi_kettle_pro_heating_cycle
+    conditions:
+      - condition: template
+        value_template: "{{ trigger.to_state.attributes.event_type == 'boil_finished' }}"
+    actions:
+      - action: notify.mobile_app_your_phone
+        data:
+          message: "Water boiled ({{ trigger.to_state.attributes.peak_temperature }} °C)"
+```
 
 ## Instructions
 1. Make sure there is always **enough water** in the kettle.
