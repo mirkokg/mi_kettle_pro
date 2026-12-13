@@ -133,10 +133,10 @@ class MiKettleProDevice:
             except Exception:  # noqa: BLE001 - best-effort cleanup
                 pass
         try:
-            if self._client.is_connected:
-                await self._client.disconnect()
+            # Release client resources even after an unexpected link loss.
+            await self._client.disconnect()
         except Exception:  # noqa: BLE001
-            pass
+            _LOGGER.exception("BLE client cleanup failed")
 
     def register_callback(self, callback: Callable[[], None]):
         if callback not in self._callbacks:
