@@ -100,7 +100,7 @@ class MiKettleProCoordinator(DataUpdateCoordinator[Optional[MiKettleStatus]]):
                 await self.device.disconnect()
             except Exception:  # noqa: BLE001
                 pass
-        if client and client.is_connected:
+        if client is not None:
             try:
                 await client.disconnect()
             except Exception:  # noqa: BLE001
