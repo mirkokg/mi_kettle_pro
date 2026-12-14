@@ -3,6 +3,7 @@ import logging
 import hashlib
 import hmac
 import os
+import time
 from collections.abc import Callable
 from dataclasses import dataclass
 
@@ -41,6 +42,8 @@ _LOGGER = logging.getLogger(__name__)
 
 # Characteristics we subscribe to for notifications.
 _NOTIFY_UUIDS = [UUID_AUTH, UUID_AUTH_INIT, UUID_WARM_STATUS, UUID_READ_MODE_CONFIG]
+# Identical auth frames closer together than this are one frame delivered twice.
+_DUP_WINDOW_S = 0.2
 
 
 @dataclass
@@ -97,6 +100,8 @@ class MiKettleProDevice:
         self._dev_random = None
         self._received_data = {}
         self._notify_events = {}
+        # Last auth frame per characteristic, to drop duplicate deliveries.
+        self._last_auth_rx: dict[str, tuple[bytes, float]] = {}
         self._step = "not started"
 
     @property
@@ -105,6 +110,13 @@ class MiKettleProDevice:
 
     async def connect(self):
         for uuid in _NOTIFY_UUIDS:
+            # The kettle drops the link without a clean unsubscribe when it is
+            # lifted, and some BLE stacks then keep the old subscription and
+            # deliver every notification twice. Clear it before subscribing.
+            try:
+                await self._client.stop_notify(uuid)
+            except Exception:  # noqa: BLE001 - nothing to clear is fine
+                pass
             await self._client.start_notify(uuid, self._handle_notification)
         await self._authenticate()
         # Pull static + current settings once authenticated.
@@ -424,7 +436,16 @@ class MiKettleProDevice:
 
         if uuid in (UUID_AUTH.lower(), UUID_AUTH_INIT.lower()):
             key = UUID_AUTH if uuid == UUID_AUTH.lower() else UUID_AUTH_INIT
-            _LOGGER.debug("auth RX %s: %s", key[4:8], bytes(data).hex())
+            frame = bytes(data)
+            now = time.monotonic()
+            last = self._last_auth_rx.get(key)
+            self._last_auth_rx[key] = (frame, now)
+            if last and last[0] == frame and now - last[1] < _DUP_WINDOW_S:
+                # The handshake never sends the same frame twice in a row;
+                # this is a duplicate delivery from the BLE stack.
+                _LOGGER.debug("auth RX %s: %s (duplicate delivery, dropped)", key[4:8], frame.hex())
+                return
+            _LOGGER.debug("auth RX %s: %s", key[4:8], frame.hex())
             self._received_data.setdefault(key, []).append(data)
             if key in self._notify_events:
                 self._notify_events[key].set()
