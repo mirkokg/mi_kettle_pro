@@ -102,6 +102,8 @@ prefix: kitchen_mi_kettle_pro
 | Heating cycle | event | fires when heating starts and when a heating cycle ends | event types: `heating_started`, `boil_finished`, `target_reached` (heated to a lower keep-warm target), `stopped` (ended below boiling without reaching keep-warm); attributes `temperature`, `peak_temperature` (end events) |
 | Connected | binary_sensor | BLE link up and logged in (diagnostic) | a disconnect can mean lifted kettle, power cut, range or another client; it does not tell them apart |
 
+Full event definitions, rules and more automation examples: [doc/events.md](doc/events.md).
+
 ### Example: silent notification when the water has boiled
 ```yaml
 automation:
