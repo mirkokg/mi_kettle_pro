@@ -55,6 +55,40 @@ Add a new entry for one device in the Home Assistant UI:
 - **Set Heating Temperature**: The target temperature when the `Heat` button is pressed.
 - **Set Warming Temperature**: The target temperature when the `Warm` button is pressed.
 
+## Dashboard card
+The integration includes a dashboard card styled after the Xiaomi Home app. It shows the current temperature and status, and lets you pick one of the five keep-warm presets and change its temperature and duration. The background color follows the water temperature, and dark mode follows your Home Assistant theme.
+
+![Mi Kettle Pro card](https://raw.githubusercontent.com/mirkokg/mi_kettle_pro/main/pictures/card.png)
+
+### Add the card
+The card is installed and registered together with the integration, so there are no extra files to copy and no dashboard resource to add.
+
+1. Install the integration, add your kettle and restart Home Assistant.
+2. Open your dashboard and click the **pencil icon** (Edit dashboard) in the top right corner.
+3. Click **Add card**, search for `Mi Kettle Pro Card` and select it. If it is not listed, choose **Manual** instead.
+4. Enter this configuration and click **Save**:
+
+```yaml
+type: custom:mi-kettle-pro-card
+prefix: mi_smart_kettle_pro
+```
+
+`prefix` must match your entity IDs. To find it, open **Developer Tools > States** and look for the entity ending in `_current_temperature`. The prefix is the part between `sensor.` and `_current_temperature`. For example, for `sensor.kitchen_mi_kettle_pro_current_temperature` use:
+
+```yaml
+type: custom:mi-kettle-pro-card
+prefix: kitchen_mi_kettle_pro
+```
+
+| Option | Required | Default | Description |
+|--------|----------|---------|-------------|
+| `prefix` | no | `mi_smart_kettle_pro` | Common part of your kettle's entity IDs |
+| `name` | no | `Mi Smart Kettle Pro` | Title shown on the card |
+
+**Card problems**
+- **`Custom element doesn't exist`, or an old version of the card:** restart Home Assistant, then hard-refresh the browser (Ctrl+Shift+R, or Cmd+Shift+R on Mac).
+- **`Not connected` while the kettle works in Home Assistant:** check that `prefix` matches your entity IDs.
+
 ## Entities
 | Name | Type | Usage | Description |
 |----------------------|------|-------|-------------|
