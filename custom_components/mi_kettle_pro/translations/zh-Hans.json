@@ -106,12 +106,18 @@
         "state_attributes": {
           "event_type": {
             "state": {
+              "heating_started": "开始加热",
               "boil_finished": "烧水完成",
               "target_reached": "已达到目标温度",
               "stopped": "加热已停止"
             }
           }
         }
+      }
+    },
+    "binary_sensor": {
+      "connected": {
+        "name": "已连接"
       }
     }
   },

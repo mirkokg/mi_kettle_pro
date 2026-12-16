@@ -123,12 +123,18 @@
         "state_attributes": {
           "event_type": {
             "state": {
+              "heating_started": "Heating started",
               "boil_finished": "Boil finished",
               "target_reached": "Target temperature reached",
               "stopped": "Heating stopped"
             }
           }
         }
+      }
+    },
+    "binary_sensor": {
+      "connected": {
+        "name": "Connected"
       }
     }
   }

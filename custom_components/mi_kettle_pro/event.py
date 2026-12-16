@@ -7,7 +7,13 @@ Derived purely from AA02 status transitions (no extra BLE traffic). A cycle
                    straight to cooling-down, which only happens after a boil.
 * target_reached — heated to a lower keep-warm target and is now keeping warm.
 * stopped        — heating ended below the boil point without reaching
-                   keep-warm (button cancel, lifted, etc.).
+                   keep-warm (e.g. cancelled with the button).
+
+It also fires heating_started when the status enters heating/boiling.
+
+A lost connection resets the tracking. The board is powered by the base, so
+lifting the kettle drops the link, and a stale "heating" must not turn into a
+late "stopped" after reconnect.
 
 Useful for a silent phone notification instead of the kettle's beep.
 """
@@ -30,6 +36,7 @@ BOIL_TEMP_C = 95         # firmware auto-stop is 99–100 °C; margin for sensor
 EVENT_BOIL_FINISHED = "boil_finished"
 EVENT_TARGET_REACHED = "target_reached"
 EVENT_STOPPED = "stopped"
+EVENT_HEATING_STARTED = "heating_started"
 
 
 async def async_setup_entry(
@@ -43,7 +50,12 @@ async def async_setup_entry(
 
 class MiKettleProHeatingCycleEvent(MiKettleProEntity, EventEntity):
     _attr_translation_key = "heating_cycle"
-    _attr_event_types = [EVENT_BOIL_FINISHED, EVENT_TARGET_REACHED, EVENT_STOPPED]
+    _attr_event_types = [
+        EVENT_HEATING_STARTED,
+        EVENT_BOIL_FINISHED,
+        EVENT_TARGET_REACHED,
+        EVENT_STOPPED,
+    ]
 
     def __init__(self, coordinator: MiKettleProCoordinator) -> None:
         super().__init__(coordinator)
@@ -62,13 +74,18 @@ class MiKettleProHeatingCycleEvent(MiKettleProEntity, EventEntity):
     @callback
     def _handle_coordinator_update(self) -> None:
         status = self.coordinator.status
-        if status is None:
+        if not self.coordinator.connected or status is None:
+            # Forget the cycle: the first status after reconnect is a new baseline.
+            self._prev_code = None
+            self._peak_temp = 0
             return
         code, temp = status.status_code, status.current_temperature
 
         if code in _HEATING:
             if self._prev_code not in _HEATING:
                 self._peak_temp = temp
+                if self._prev_code is not None:
+                    self._trigger_event(EVENT_HEATING_STARTED, {"temperature": temp})
             self._peak_temp = max(self._peak_temp, temp)
         elif self._prev_code in _HEATING:
             peak = max(self._peak_temp, temp)

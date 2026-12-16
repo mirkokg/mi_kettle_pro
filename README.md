@@ -99,7 +99,8 @@ prefix: kitchen_mi_kettle_pro
 | Operational Mode | sensor | whether the device is controllable | value: `control`, `monitor` |
 | Current Temperature | sensor | current water temperature | |
 | Status | sensor | kettle status | value: `cooling`, `heating`, `keeping` `warm`, `idle` |
-| Heating cycle | event | fires when a heating cycle ends | event types: `boil_finished`, `target_reached` (heated to a lower keep-warm target), `stopped` (ended below boiling without reaching keep-warm); attributes `temperature`, `peak_temperature` |
+| Heating cycle | event | fires when heating starts and when a heating cycle ends | event types: `heating_started`, `boil_finished`, `target_reached` (heated to a lower keep-warm target), `stopped` (ended below boiling without reaching keep-warm); attributes `temperature`, `peak_temperature` (end events) |
+| Connected | binary_sensor | BLE link up and logged in (diagnostic) | a disconnect can mean lifted kettle, power cut, range or another client; it does not tell them apart |
 
 ### Example: silent notification when the water has boiled
 ```yaml
