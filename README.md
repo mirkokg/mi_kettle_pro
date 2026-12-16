@@ -4,16 +4,19 @@
 This project adds support for the Xiaomi Kettle Pro to Home Assistant. It establishes a direct local connection to your kettle, which allows you to control it from anywhere using Home Assistant. Currently, it is confirmed to work with the `yunmi.kettle.v9` and should support `v10` to `v16`. If your Kettle Pro is still your faithful companion today, please give it a try!
 
 ## Functionality
-- Set the temperature of mode: heating, warming
-- Heat the water to the set temperature 
-- Keep water warm according to the set temperature 
-- monitor water temperature, device status
+- Monitor water temperature, kettle status and faults (live BLE notifications)
+- Edit the five keep-warm presets (temperature and duration) and pick the active one
+- Toggle the Mi Home keep-warm options (keep warm after boiling, remember after lifting)
+- Events for automations: heating started/finished, connection changes, faults ([doc/events.md](doc/events.md))
+- Dashboard card styled after the Xiaomi Home app
+
+The stock firmware has no BLE command to start heating. Boiling is started with the kettle's button.
 
 ## Supported Models
 - yunmi.kettle.v9
 - yunmi.kettle.v10 to v16 (likely supported)
 
-`yunmi.kettle.v9` serves as the testing device (`mjhwsh02ym` on a label on the bottom of the device). Other models are likely supported since they all share the **Mi Smart Kettle Pro** name. You can verify device name [here](https://home.miot-spec.com/s/yunmi.kettle.v10).
+This fork is developed and tested against `yunmi.kettle.v12` (MJHWSH02YM). Upstream, `yunmi.kettle.v9` serves as the testing device (`mjhwsh02ym` on a label on the bottom of the device). Other models are likely supported since they all share the **Mi Smart Kettle Pro** name. You can verify device name [here](https://home.miot-spec.com/s/yunmi.kettle.v10).
 
 ## Preparation
 1. Recommended Version:
@@ -52,8 +55,10 @@ copy `mi_kettle_pro/custom_components/xiaomi_home` folder to `<HA Directory>/con
 ## Configuration
 
 Add a new entry for one device in the Home Assistant UI:
-- **Set Heating Temperature**: The target temperature when the `Heat` button is pressed.
-- **Set Warming Temperature**: The target temperature when the `Warm` button is pressed.
+- **MAC address** and **device token** (see Preparation)
+- **Device name**
+
+The setup form still shows *heating temperature*, *warming temperature* and *poll interval*. These are left over from the retired Heat/Warm buttons and are currently unused: status arrives as live notifications. Set the temperatures through the preset entities instead.
 
 ## Dashboard card
 The integration includes a dashboard card styled after the Xiaomi Home app. It shows the current temperature and status, and lets you pick one of the five keep-warm presets and change its temperature and duration. The background color follows the water temperature, and dark mode follows your Home Assistant theme.
@@ -90,34 +95,53 @@ prefix: kitchen_mi_kettle_pro
 - **`Not connected` while the kettle works in Home Assistant:** check that `prefix` matches your entity IDs.
 
 ## Entities
-| Name | Type | Usage | Description |
-|----------------------|------|-------|-------------|
-| Heat | button | set heating mode | When the button is pressed, the kettle is set to heating mode first. After the water temperature reaches the target temperature, the kettle switches to warming mode |
-| Set Heating Temperature | number | set heating temperature | min: 50, max: 100 |
-| Warm | button | set warming mode | |
-| Set keep-warm Temperature | number | set keep-warm temperature | min: 10, max: 90 |
-| Operational Mode | sensor | whether the device is controllable | value: `control`, `monitor` |
-| Current Temperature | sensor | current water temperature | |
-| Status | sensor | kettle status | value: `cooling`, `heating`, `keeping` `warm`, `idle` |
+| Name | Type | Description |
+|------|------|-------------|
+| Status | sensor | `idle`, `heating`, `boiling`, `keeping_warm`, `cooling_down`, `sensor_fault` (attribute `raw_code`) |
+| Current temperature | sensor | water temperature |
+| Keep-warm elapsed | sensor | minutes spent keeping warm (valid while keeping warm) |
+| Fault | sensor (diagnostic) | `none`, `heating`, `sensor`, `dry_boil` (attribute `raw_code`) |
+| Active preset | select | active keep-warm preset, 1–5 |
+| Preset N temperature | number | keep-warm temperature of preset N, 40–90 °C |
+| Preset N keep-warm time | number | keep-warm duration of preset N, 1–12 h |
+| Automatic heat preservation after boiling | switch | keep warm automatically after a boil (Mi Home option) |
+| Remember keep warm temperature after lifting kettle | switch | resume keep-warm when the kettle is put back (Mi Home option) |
+| Re-boil before keep warm | switch | write-only setting; the firmware does not report it back |
+| Heating cycle | event | `heating_started`, `boil_finished`, `target_reached`, `stopped`; attributes `temperature`, `peak_temperature` (end events) |
+| Connection | event | `connected`, `disconnected` |
+| Fault event | event | `fault`, `fault_cleared`; attributes `error`, `raw_code`, `temperature` |
+| Connected | binary_sensor (diagnostic) | BLE link up and logged in. A disconnect can mean a lifted kettle, a power cut, range or another client |
+| Active preset, Warm mode (raw), Memory, Cycle complete, Firmware version | sensor (diagnostic) | raw firmware fields |
+| Signal strength | sensor (diagnostic, disabled by default) | advertisement RSSI |
+
+Full event definitions, rules and more automation examples: [doc/events.md](doc/events.md).
+
+### Example: silent notification when the water has boiled
+```yaml
+automation:
+  - alias: Kettle boiled
+    triggers:
+      - trigger: state
+        entity_id: event.mi_kettle_pro_heating_cycle
+    conditions:
+      - condition: template
+        value_template: "{{ trigger.to_state.attributes.event_type == 'boil_finished' }}"
+    actions:
+      - action: notify.mobile_app_your_phone
+        data:
+          message: "Water boiled ({{ trigger.to_state.attributes.peak_temperature }} °C)"
+```
 
 ## Instructions
 1. Make sure there is always **enough water** in the kettle.
-2. Remote control is only possible by pressing the kettle's boil physical button (requires enabling `Automatic heat preservation after boiling` in the Xiaomi Home app), or by pressing the second physical keep-warm button to set in the warming mode. If the device status is idle, the component cannot control the kettle.
-3. Only one application can control your device at a time - either this component or the Xiaomi Home app. If you want to control your device using the Xiaomi Home app, please disable the device in Home Assistant first.
-4. When the login process finishes, the component will update mode config `3` and `4` on your device as follows:
-
-| Mode | Edit | Description |
-|------|------|-------------|
-| `0` | no | - |
-| `1` | no | - |
-| `2` | no | - |
-| `3` | **yes** | warming mode, Temperature: `warming temperature`, Duration: 12 hours |
-| `4` | **yes** | heating mode, Temperature: `heating temperature`, Duration: 1 hours |
+2. Heating is started with the kettle's buttons; the stock firmware has no BLE command for it. Home Assistant controls the settings (presets, keep-warm options) and reports what the kettle does.
+3. Only one client can be connected at a time. While Home Assistant holds the connection, the Xiaomi Home app can't reach the kettle. To use the app, disable the device in Home Assistant first.
+4. The integration does not change your presets on login. It only writes what you change through the entities.
 
 ## Troubleshooting
 1. If the connection is intermittent, try lifting and replacing the kettle.
-2. If the mode buttons are disabled, please short-press the second physical keep-warm button to activate the warming mode, indicated by the warming LED turning on.
-3. After updating the token, reload the component for the changes to take effect.
+2. After updating the token, reload the integration for the change to take effect.
+3. Settings changes are written with response. If they don't stick, check the logs for authentication (login) errors first.
 
 ## Acknowledgments
 

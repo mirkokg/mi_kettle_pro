@@ -12,10 +12,12 @@ from .const import DOMAIN
 _LOGGER = logging.getLogger(__name__)
 
 _PLATFORMS: list[Platform] = [
+    Platform.BINARY_SENSOR,
     Platform.SENSOR,
     Platform.NUMBER,
     Platform.SELECT,
     Platform.SWITCH,
+    Platform.EVENT,
 ]
 
 # Lovelace card bundled with the integration — served and auto-loaded so no
