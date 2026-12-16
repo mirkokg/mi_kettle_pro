@@ -1,0 +1,87 @@
+# Changelog
+
+Notable changes to this integration. Full notes for each version are on the [releases page](https://github.com/mirkokg/mi_kettle_pro/releases).
+
+## [0.7.0] - 2026-12-16
+
+### Added
+- **Heating cycle event** for automations: `heating_started`, `boil_finished`, `target_reached` and `stopped`. Use it to get a phone notification when the water has boiled.
+- **Connection event**: `connected` and `disconnected`.
+- **Fault event**: `fault` and `fault_cleared`, with the error (`heating`, `sensor` or `dry_boil`).
+- **Connected** diagnostic binary sensor: on while the Bluetooth link is up and the login succeeded.
+- Event reference with automation examples in [doc/events.md](https://github.com/mirkokg/mi_kettle_pro/blob/main/doc/events.md).
+
+### Fixed
+- **Duplicate notifications after the kettle reconnects**, which caused failed logins, repeated connection attempts and unwanted beeps. The old Bluetooth client is now always closed after an unexpected disconnect. Thanks to @TierForger for finding the cause and fixing it ([#5](https://github.com/mirkokg/mi_kettle_pro/pull/5)).
+
+### Changed
+- Errors while closing the Bluetooth client are now logged instead of ignored.
+- README: updated entity list and instructions, dashboard card screenshot and setup steps.
+
+## [0.6.4] - 2026-12-16
+
+### Added
+- Integration icon, shown in Home Assistant 2026.3 and newer.
+
+## [0.6.3] - 2026-12-14
+
+### Fixed
+- Login failed after the kettle reconnected (`Expected response 00000100 not received at step 'app random: frame'`) until Home Assistant was restarted. Duplicate login messages are now dropped.
+
+## [0.6.2] - 2026-12-13
+
+### Added
+- Debug logging of every login message, and login errors that name the step that failed.
+
+### Fixed
+- The "already logged in" reply is now recognised inside a longer notification.
+
+## [0.6.1] - 2026-12-10
+
+### Changed
+- Connection retries use the best available Bluetooth proxy.
+- Reconnects as soon as the kettle advertises again, instead of checking every 10 seconds.
+
+## [0.6.0] - 2026-12-10
+
+### Changed
+- Dashboard card redesigned to match the Xiaomi Home app.
+
+## [0.5.3] - 2026-12-09
+
+### Fixed
+- Card: the slider knob now stays at the edge of the filled part while dragging.
+
+### Changed
+- Card: more padding in the settings panel.
+
+## [0.5.2] - 2026-12-09
+
+### Changed
+- Card: more padding in the settings panel and a subtler wave.
+
+## [0.5.1] - 2026-12-09
+
+### Changed
+- Card: background, wave and bubble colors fade between temperature levels.
+
+## [0.5.0] - 2026-12-09
+
+### Added
+- Dashboard card styled after the Xiaomi Home app, installed together with the integration.
+
+### Fixed
+- The integration failed to load with `ModuleNotFoundError`.
+- Settings changes were silently dropped by the kettle.
+- Preset temperature range is now 40–90 °C.
+
+[0.7.0]: https://github.com/mirkokg/mi_kettle_pro/compare/v0.6.4...v0.7.0
+[0.6.4]: https://github.com/mirkokg/mi_kettle_pro/compare/v0.6.3...v0.6.4
+[0.6.3]: https://github.com/mirkokg/mi_kettle_pro/compare/v0.6.2...v0.6.3
+[0.6.2]: https://github.com/mirkokg/mi_kettle_pro/compare/v0.6.1...v0.6.2
+[0.6.1]: https://github.com/mirkokg/mi_kettle_pro/compare/v0.6.0...v0.6.1
+[0.6.0]: https://github.com/mirkokg/mi_kettle_pro/compare/v0.5.3...v0.6.0
+[0.5.3]: https://github.com/mirkokg/mi_kettle_pro/compare/v0.5.2...v0.5.3
+[0.5.2]: https://github.com/mirkokg/mi_kettle_pro/compare/v0.5.1...v0.5.2
+[0.5.1]: https://github.com/mirkokg/mi_kettle_pro/compare/v0.5.0...v0.5.1
+[0.5.0]: https://github.com/mirkokg/mi_kettle_pro/releases/tag/v0.5.0
