@@ -100,6 +100,8 @@ prefix: kitchen_mi_kettle_pro
 | Current Temperature | sensor | current water temperature | |
 | Status | sensor | kettle status | value: `cooling`, `heating`, `keeping` `warm`, `idle` |
 | Heating cycle | event | fires when heating starts and when a heating cycle ends | event types: `heating_started`, `boil_finished`, `target_reached` (heated to a lower keep-warm target), `stopped` (ended below boiling without reaching keep-warm); attributes `temperature`, `peak_temperature` (end events) |
+| Connection | event | BLE link changes | event types: `connected`, `disconnected` |
+| Fault event | event | fault code changes (AA02 byte 3) | event types: `fault`, `fault_cleared`; attributes `error` (`heating`/`sensor`/`dry_boil`), `raw_code`, `temperature` |
 | Connected | binary_sensor | BLE link up and logged in (diagnostic) | a disconnect can mean lifted kettle, power cut, range or another client; it does not tell them apart |
 
 Full event definitions, rules and more automation examples: [doc/events.md](doc/events.md).

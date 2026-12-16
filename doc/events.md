@@ -1,6 +1,6 @@
 # Events and connection sensor
 
-This page defines the integration's event entity and its connection sensor:
+This page defines the integration's event entities and its connection sensor:
 when each event fires, which attributes it carries, and how to use it in
 automations.
 
@@ -12,6 +12,8 @@ status, temperature). No extra BLE traffic is needed.
 | Entity | Type | Example entity id |
 |---|---|---|
 | Heating cycle | `event` | `event.mi_kettle_pro_heating_cycle` |
+| Connection | `event` | `event.mi_kettle_pro_connection` |
+| Fault event | `event` | `event.mi_kettle_pro_fault_event` |
 | Connected | `binary_sensor` (connectivity, diagnostic) | `binary_sensor.mi_kettle_pro_connected` |
 
 Your entity ids depend on the device name.
@@ -59,6 +61,37 @@ The attributes are:
 | Press boil, then press again to cancel | `heating_started` → `stopped` |
 | Lift the kettle mid-heat, put it back later | `heating_started` (no end event) |
 | HA connects while the kettle is keeping warm | none |
+
+## Connection event
+
+| Event type | Fires when |
+|---|---|
+| `connected` | the link comes up and the mible login succeeds |
+| `disconnected` | a working connection is lost |
+
+- No event fires for the first state seen after HA starts or the integration reloads.
+- It carries the same information as the **Connected** binary sensor. Use the event for a one-shot reaction, and the sensor when you need a state or `for:`.
+- The same caveat applies: the event can't tell a lifted kettle from a power cut, range or another client.
+
+## Fault event
+
+The kettle reports a fault code in AA02 byte 3. It is decoded the same way as the **Fault** sensor:
+
+| Code | `error` |
+|---|---|
+| 0 | `none` |
+| 1 | `heating` (heating fault) |
+| 2 | `sensor` (sensor fault) |
+| 4 | `dry_boil` (boiled dry / no water) |
+| other | `unknown` |
+
+| Event type | Fires when | Attributes |
+|---|---|---|
+| `fault` | the code changes to a non-zero value (or to a different fault) | `error`, `raw_code`, `temperature` |
+| `fault_cleared` | the code returns to 0 | `error`, `raw_code`, `temperature` |
+
+- It fires only on a change seen during a connection. A fault already present in the first status after (re)connect doesn't fire, so reconnects can't spam. The **Fault** sensor shows the current state, so also trigger on the sensor if you need that case.
+- The firmware also sounds a 4 s alarm for faults. Patched firmware never mutes it.
 
 ## Connected binary sensor
 
@@ -110,6 +143,23 @@ automation:
               - action: notify.mobile_app_your_phone
                 data:
                   message: "Water is at {{ trigger.to_state.attributes.temperature }} °C"
+```
+
+### Fault alert
+```yaml
+automation:
+  - alias: Kettle fault
+    triggers:
+      - trigger: state
+        entity_id: event.mi_kettle_pro_fault_event
+    conditions:
+      - condition: template
+        value_template: "{{ trigger.to_state.attributes.event_type == 'fault' }}"
+    actions:
+      - action: notify.mobile_app_your_phone
+        data:
+          title: "Kettle fault"
+          message: "{{ trigger.to_state.attributes.error }} at {{ trigger.to_state.attributes.temperature }} °C"
 ```
 
 ### Kettle unreachable for 10 minutes

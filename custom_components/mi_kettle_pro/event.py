@@ -45,7 +45,13 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     coordinator: MiKettleProCoordinator = hass.data[DOMAIN][entry.entry_id]
-    async_add_entities([MiKettleProHeatingCycleEvent(coordinator)])
+    async_add_entities(
+        [
+            MiKettleProHeatingCycleEvent(coordinator),
+            MiKettleProConnectionEvent(coordinator),
+            MiKettleProFaultEvent(coordinator),
+        ]
+    )
 
 
 class MiKettleProHeatingCycleEvent(MiKettleProEntity, EventEntity):
@@ -99,4 +105,84 @@ class MiKettleProHeatingCycleEvent(MiKettleProEntity, EventEntity):
             self._peak_temp = 0
 
         self._prev_code = code
+        self.async_write_ha_state()
+
+
+EVENT_CONNECTED = "connected"
+EVENT_DISCONNECTED = "disconnected"
+
+
+class MiKettleProConnectionEvent(MiKettleProEntity, EventEntity):
+    """connected / disconnected transitions of the BLE link (with login).
+
+    It does not tell a lifted kettle from a power cut, range or another
+    client. The Connected binary sensor holds the same information as a state.
+    """
+
+    _attr_translation_key = "connection"
+    _attr_event_types = [EVENT_CONNECTED, EVENT_DISCONNECTED]
+
+    def __init__(self, coordinator: MiKettleProCoordinator) -> None:
+        super().__init__(coordinator)
+        self._was_connected: bool | None = None
+
+    @property
+    def unique_id(self):
+        return f"{self._mac}_connection"
+
+    @property
+    def available(self) -> bool:
+        return True
+
+    @callback
+    def _handle_coordinator_update(self) -> None:
+        now = self.coordinator.connected
+        if self._was_connected is not None and now != self._was_connected:
+            self._trigger_event(EVENT_CONNECTED if now else EVENT_DISCONNECTED)
+        self._was_connected = now
+        self.async_write_ha_state()
+
+
+EVENT_FAULT = "fault"
+EVENT_FAULT_CLEARED = "fault_cleared"
+
+
+class MiKettleProFaultEvent(MiKettleProEntity, EventEntity):
+    """fault / fault_cleared transitions of the AA02 error field (byte 3).
+
+    It fires only on a change seen during a connection. A fault already
+    present in the first status after (re)connect does not fire. The Fault
+    sensor shows it.
+    """
+
+    _attr_translation_key = "fault"
+    _attr_event_types = [EVENT_FAULT, EVENT_FAULT_CLEARED]
+
+    def __init__(self, coordinator: MiKettleProCoordinator) -> None:
+        super().__init__(coordinator)
+        self._prev_error: int | None = None
+
+    @property
+    def unique_id(self):
+        return f"{self._mac}_fault"
+
+    @property
+    def available(self) -> bool:
+        return True
+
+    @callback
+    def _handle_coordinator_update(self) -> None:
+        status = self.coordinator.status
+        if not self.coordinator.connected or status is None:
+            self._prev_error = None
+            return
+        code = status.error_code
+        if self._prev_error is not None and code != self._prev_error:
+            attrs = {
+                "error": status.error,
+                "raw_code": code,
+                "temperature": status.current_temperature,
+            }
+            self._trigger_event(EVENT_FAULT if code else EVENT_FAULT_CLEARED, attrs)
+        self._prev_error = code
         self.async_write_ha_state()

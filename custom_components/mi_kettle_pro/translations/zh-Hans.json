@@ -113,6 +113,28 @@
             }
           }
         }
+      },
+      "connection": {
+        "name": "连接",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "connected": "已连接",
+              "disconnected": "已断开"
+            }
+          }
+        }
+      },
+      "fault": {
+        "name": "故障事件",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "fault": "故障",
+              "fault_cleared": "故障已清除"
+            }
+          }
+        }
       }
     },
     "binary_sensor": {

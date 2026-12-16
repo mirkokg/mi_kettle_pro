@@ -116,6 +116,28 @@
             }
           }
         }
+      },
+      "connection": {
+        "name": "Connection",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "connected": "Connected",
+              "disconnected": "Disconnected"
+            }
+          }
+        }
+      },
+      "fault": {
+        "name": "Fault event",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "fault": "Fault",
+              "fault_cleared": "Fault cleared"
+            }
+          }
+        }
       }
     },
     "binary_sensor": {
