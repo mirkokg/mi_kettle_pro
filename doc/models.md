@@ -49,7 +49,7 @@ Not yet tested on a real kettle by this project; the login was tested on a real 
 | `yunmi.kettle.v6` | Viomi Smart Kettle (no product page) |
 | `yunmi.kettle.v7` | Viomi Smart Kettle, global |
 
-`v4` is a real but obscure variant (it shares the v1–v5 Mi Home plugin and has firmware on Xiaomi's servers); it isn't supported only because its firmware wasn't downloaded, so its product ID is unknown. `v8` is not a product — Xiaomi's registry lists it as an empty entry (no plugin, no firmware), a reserved/abandoned number between the last QN902x kettle (v7) and the first Telink Pro (v9). How the v1–v7 firmware was read, and the default AES key, are in [ota-decryption.md](ota-decryption.md).
+`v4` is a real but obscure variant (it shares the v1–v5 Mi Home plugin), but Xiaomi publishes no v4 device image — `/home/latest_version` returns no firmware for it in any region — and the shared plugin carries no product ID, so v4's ID can't be recovered from any available source and needs a report from a real device. `v8` is not a product — Xiaomi's registry lists it as an empty entry (no plugin, no firmware), a reserved/abandoned number between the last QN902x kettle (v7) and the first Telink Pro (v9). How the v1–v7 firmware was read, and the default AES key, are in [ota-decryption.md](ota-decryption.md).
 
 ### 4. Wi-Fi, miIO / MIoT spec: [Wi-Fi kettles](#wi-fi-kettles-kettle-2-pro-and-3-pro) and [other devices](#other-kettle-type-devices): out of scope for a Bluetooth integration
 

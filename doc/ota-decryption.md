@@ -98,9 +98,12 @@ python qotaunpack.py --key=11223344556677889900AABBCCDDEEFF \
 
 ## Limits
 
-- **v4** is a real model (it shares the v1–v5 plugin) but its firmware was not
-  downloaded, so its product ID is unknown; it can be recovered the same way if
-  the image is fetched from Xiaomi's servers.
+- **v4** is a real model (it shares the v1–v5 plugin), but Xiaomi does not
+  publish a v4 device image: `/home/latest_version` returns no firmware URL for
+  `yunmi.kettle.v4` in any region (global, DE, SG, US), unlike v1–v3 and v5–v7.
+  The only v4 artifact is the shared v1–v5 Mi Home UI plugin, which carries no
+  product ID. So v4's product ID can't be recovered this way — it needs a report
+  from a real device's advertisement.
 - **v8** is not a product: Xiaomi's registry lists it as an empty entry (no
   plugin, no firmware) — a reserved/abandoned number between the last QN902x
   kettle (v7) and the first Telink Pro (v9).
