@@ -33,11 +33,17 @@ class KettleModel:
 
 
 _MODELS: Final = (
-    KettleModel("yunmi.kettle.v1", FAMILY_LEGACY, 131, "Mi Kettle"),
-    KettleModel("yunmi.kettle.v2", FAMILY_LEGACY, 275, "Mi Kettle"),
-    KettleModel("yunmi.kettle.v3", FAMILY_LEGACY, 395, "Mi Kettle"),
-    KettleModel("yunmi.kettle.v5", FAMILY_LEGACY, 738, "Mi Kettle"),
-    KettleModel("yunmi.kettle.v7", FAMILY_LEGACY, 1116, "Mi Kettle"),
+    # All v1-v7 advertise as "MiKettle" (confirmed in the decrypted OTA firmware
+    # of every model: an AD type 0x09 "MiKettle", v6/v7 Viomi included). The name
+    # is shared, so it only marks the family; the FE95 product ID below tells the
+    # models apart. Product IDs are from the MiBeacon template in that firmware.
+    # v4 is the only gap: no firmware image exists and its product ID is unknown.
+    KettleModel("yunmi.kettle.v1", FAMILY_LEGACY, 131, "Mi Kettle", "MiKettle"),
+    KettleModel("yunmi.kettle.v2", FAMILY_LEGACY, 275, "Mi Kettle", "MiKettle"),
+    KettleModel("yunmi.kettle.v3", FAMILY_LEGACY, 395, "Mi Kettle", "MiKettle"),
+    KettleModel("yunmi.kettle.v5", FAMILY_LEGACY, 738, "Mi Kettle", "MiKettle"),
+    KettleModel("yunmi.kettle.v6", FAMILY_LEGACY, 887, "Viomi Kettle", "MiKettle"),
+    KettleModel("yunmi.kettle.v7", FAMILY_LEGACY, 1116, "Viomi Kettle", "MiKettle"),
     KettleModel("yunmi.kettle.v9", FAMILY_PRO, 1497, "Mi Smart Kettle Pro", "MiKetv9"),
     KettleModel("yunmi.kettle.v10", FAMILY_PRO, 2526, "Mi Smart Kettle Pro", "MiKetv10"),
     KettleModel("yunmi.kettle.v11", FAMILY_PRO, 2527, "Mi Smart Kettle Pro", "MiKetv11"),
@@ -89,7 +95,13 @@ def model_from_advertisement(name: str | None, service_data: dict[str, bytes]) -
     if found:
         return found
     if name:
-        for m in _MODELS:
-            if m.adv_name == name:
-                return m
+        matches = [m for m in _MODELS if m.adv_name == name]
+        if len(matches) == 1:
+            return matches[0]
+        # A shared name (MiKettle on v1-v5, MiKetv13 on v13-v16) can't pick the
+        # exact model; only the product ID can. For spec kettles the login is the
+        # same across the family, so the first is a safe stand-in. For legacy the
+        # login needs the exact product ID, so a name alone must not guess.
+        if matches and matches[0].family != FAMILY_LEGACY:
+            return matches[0]
     return None
