@@ -28,6 +28,8 @@ The stock firmware has no BLE command to start heating. Boiling is started with 
 | | `xiaomi.kettle.ym3pro` | Mijia kettle 3 Pro | **No** |
 | | `xiaomi.kettle.mek*`, `yunmi.kettle.r*`, other brands | hot water dispensers, tea bars | **No** |
 
+Markets: v9 is sold in China, v10 in Hong Kong, v11 in Korea and v12 globally outside China (its firmware is on the Europe, Russia, US, Singapore, India and Taiwan servers). All four have the same firmware version 4.1.0 (v9 `4.1.0_0024`, the others `4.1.0_0003`). Markets, servers and the latest firmware of every model: [doc/models.md](doc/models.md#markets-servers-and-latest-firmware).
+
 How to find the model ID:
 - Setup with **Sign in with Xiaomi account** shows the model of every kettle on the account, and only offers the supported ones.
 - Over Bluetooth, supported kettles advertise as `MiKetv9`, `MiKetv10`, `MiKetv11` or `MiKetv12`. The 2022 kettles advertise as `MiKetv13`. You can see the name in Home Assistant under **Settings > Devices & services > Bluetooth > Advertisement monitor**, or in any Bluetooth scanner app.

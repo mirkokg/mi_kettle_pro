@@ -76,6 +76,71 @@ Pro gen 1 and Pro gen 2 look the same and are both sold as "Mi Smart Kettle Pro"
 
 Product IDs of all models: v1 131, v2 275, v3 395, v5 738, v7 1116, v9 1497, v10 2526, v11 2527, v12 2528, v13 6153, v14 6735, v15 6736, v16 6737, v19 9309, `xiaomi.kettle.v20` 19265, `v21` 19266, `ym3pro` 23013. Xiaomi Bluetooth devices broadcast it in the `FE95` service data (MiBeacon), so discovery could match on it instead of the name.
 
+## Markets, servers and latest firmware
+
+Checked on 2026-12-18 by asking each Xiaomi cloud server for the latest firmware of every model (`/home/latest_version`). The table shows the version each server returned; `–` means that server has no firmware for the model.
+
+- **The Mi Home app itself offers every model on every server:** the device plugin is the same everywhere, so it says nothing about where a kettle is sold.
+- **Firmware is published per server, and the pattern follows the markets** in Xiaomi's product descriptions ("Hong Kong version", "Korea version", "distribution version", …). The "Market" column combines both. Whether a kettle gets firmware updates when its account is on a server without firmware for it hasn't been checked.
+- The server is the region chosen in the Xiaomi Home app settings. Setup with **Sign in with Xiaomi account** searches all servers, so you don't need to know it.
+- Singapore, India and Taiwan return the same firmware list, as do Europe, Russia and the US for most models. The `i2` server (a second European server) returned no firmware for any kettle and is left out.
+
+
+### 1. Bluetooth, Standard Auth + `AA0x` service (supported)
+
+| Model ID | Market | China | Europe | Russia | US | Singapore | India | Taiwan |
+|---|---|---|---|---|---|---|---|---|
+| `yunmi.kettle.v9` | China | `4.1.0_0024` | – | – | – | – | – | – |
+| `yunmi.kettle.v10` | Hong Kong | – | – | – | – | `4.1.0_0003` | `4.1.0_0003` | `4.1.0_0003` |
+| `yunmi.kettle.v11` | Korea | – | – | – | – | `4.1.0_0003` | `4.1.0_0003` | `4.1.0_0003` |
+| `yunmi.kettle.v12` | Global (outside China) | – | `4.1.0_0003` | `4.1.0_0003` | `4.1.0_0003` | `4.1.0_0003` | `4.1.0_0003` | `4.1.0_0003` |
+
+### 2. Bluetooth, Standard Auth + MIoT spec
+
+| Model ID | Market | China | Europe | Russia | US | Singapore | India | Taiwan |
+|---|---|---|---|---|---|---|---|---|
+| `yunmi.kettle.v13` | China | `2.1.0_0030` | – | – | – | – | – | – |
+| `yunmi.kettle.v14` | Global (outside China) | – | `2.1.0_0029` | `2.1.0_0029` | `2.1.0_0029` | `2.1.0_0029` | `2.1.0_0029` | `2.1.0_0029` |
+| `yunmi.kettle.v15` | Korea | – | – | – | – | `2.1.0_0030` | `2.1.0_0030` | `2.1.0_0030` |
+| `yunmi.kettle.v16` | Hong Kong | – | – | – | – | `2.1.0_0029` | `2.1.0_0029` | `2.1.0_0029` |
+
+### 3. Bluetooth, legacy Mi login
+
+| Model ID | Market | China | Europe | Russia | US | Singapore | India | Taiwan |
+|---|---|---|---|---|---|---|---|---|
+| `yunmi.kettle.v1` | China | `6.2.1.8` | – | – | – | – | – | – |
+| `yunmi.kettle.v2` | International ("international version"; the China server has an older build) | `6.2.1.7` | `6.2.1.8` | `6.2.1.8` | – | `6.2.1.8` | `6.2.1.8` | `6.2.1.8` |
+| `yunmi.kettle.v3` | Taiwan | `6.2.1.7` | – | – | – | `6.2.1.8` | `6.2.1.8` | `6.2.1.8` |
+| `yunmi.kettle.v4` | unknown (no firmware published) | – | – | – | – | – | – | – |
+| `yunmi.kettle.v5` | Korea | `6.2.1.7` | – | – | – | `6.2.1.8` | `6.2.1.8` | `6.2.1.8` |
+| `yunmi.kettle.v6` | China (firmware only on the China server) | `6.2.1.7` | – | – | – | – | – | – |
+| `yunmi.kettle.v7` | International ("international version"; firmware on the Europe, Russia and China servers) | `6.2.1.7` | `6.2.1.7` | `6.2.1.7` | – | – | – | – |
+
+### 4. Wi-Fi (miIO / MIoT spec)
+
+| Model ID | Market | China | Europe | Russia | US | Singapore | India | Taiwan |
+|---|---|---|---|---|---|---|---|---|
+| `yunmi.kettle.v19` | China | `2.2.7_0048` | – | – | – | – | – | – |
+| `xiaomi.kettle.v20` | Europe ("EU version") | – | `2.2.7_0016` | `2.2.7_0016` | `2.2.7_0016` | `2.2.7_0016` | `2.2.7_0016` | `2.2.7_0016` |
+| `xiaomi.kettle.v21` | Taiwan ("Taiwan version") | – | – | – | `2.2.7_0014` | `2.2.7_0014` | `2.2.7_0014` | `2.2.7_0014` |
+| `xiaomi.kettle.ym3pro` | China | `1.1.3` | – | – | – | – | – | – |
+| `xiaomi.kettle.mek01` | China | `2.2.7_0194` | – | – | – | – | – | – |
+| `xiaomi.kettle.mek02` | Global (outside China) | – | `2.2.7_0073` | `2.2.7_0073` | `2.2.7_0073` | `2.2.7_0073` | `2.2.7_0073` | `2.2.7_0073` |
+| `xiaomi.kettle.mek101` | China | `2.2.10_0040` | – | – | – | – | – | – |
+| `xiaomi.kettle.mek21` | China | `2.2.10_0162` | – | – | – | – | – | – |
+| `yunmi.kettle.r1` | China | `1.3.9` | `1.3.0` | `1.3.0` | `1.3.0` | `1.3.0` | `1.3.0` | `1.3.0` |
+| `yunmi.kettle.r2` | China | `1.3.9` | `1.3.0` | `1.3.0` | `1.3.0` | `1.3.0` | `1.3.0` | `1.3.0` |
+| `yunmi.kettle.r3` | China | `1.3.9` | `1.3.0` | `1.3.0` | `1.3.0` | `1.3.0` | `1.3.0` | `1.3.0` |
+| `yunmi.kettle.r5` | International (English product name) | `1.3.9` | `1.3.0` | `1.3.0` | `1.3.0` | `1.3.0` | `1.3.0` | `1.3.0` |
+| `yunmi.kettle.r7` | China | `1.3.9` | `1.3.0` | `1.3.0` | `1.3.0` | `1.3.0` | `1.3.0` | `1.3.0` |
+| `morfun.kettle.mf809` | China | `2.0.4_0008` | – | – | – | – | – | – |
+| `wxjzkj.kettle.lxj001` | China | `2.0.5_0027` | – | – | – | – | – | – |
+| `wxjzkj.kettle.lxj002` | China | `2.0.5_0026` | – | – | – | – | – | – |
+| `xptech.kettle.xp001` | China | `1.0.9` | – | – | – | – | – | – |
+
+The Viomi `yunmi.kettle.r*` dispensers all report the same versions (1.3.9 in China, 1.3.0 elsewhere); that is most likely the firmware of their shared Wi-Fi module, not of the dispenser itself, so their server list doesn't indicate a market. Their market is taken from the product names.
+
+
 ---
 
 ## Pro gen 1 (v9–v12)
