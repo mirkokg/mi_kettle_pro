@@ -9,6 +9,7 @@ Notable changes to this integration. Full notes for each version are on the [rel
 
 ### Changed
 - README: exact list of supported models, how they were checked, and how to find your model ID. `v13` to `v16` were listed as "likely supported" but use a different protocol.
+- New [doc/models.md](https://github.com/mirkokg/mi_kettle_pro/blob/main/doc/models.md): every kettle in the Xiaomi Home app grouped by protocol, how to tell them apart, and the protocol of each family, for adding support for more models later.
 
 ## [0.8.0] - 2026-12-18
 
