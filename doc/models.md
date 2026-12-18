@@ -35,9 +35,9 @@ Same login as category 1. Supported since 0.9.0, not yet tested on a real kettle
 | `yunmi.kettle.v15` | Mi Smart Kettle Pro, Korea, Telink 8251, 2023 |
 | `yunmi.kettle.v16` | Mi Smart Kettle Pro, Hong Kong, Telink 8251, 2022 |
 
-### 3. Bluetooth, legacy Mi login + `AA0x` service: [Kettle gen 0](#kettle-gen-0-v1v7): **beta** for v1, v2, v3, v5, v7 (since 0.9.0)
+### 3. Bluetooth, legacy Mi login + `AA0x` service: [Kettle gen 0](#kettle-gen-0-v1v7): **beta** for v1, v2, v3, v5, v6, v7 (since 0.9.0)
 
-Not yet tested on a real kettle by this project; the login was tested on a real v1 by [perseus177/ha-xiaomi-kettle-ble](https://github.com/perseus177/ha-xiaomi-kettle-ble). v4 and v6 can't be added yet: the login needs the product ID, and theirs isn't known. If you have one, please open an issue with its Bluetooth advertisement.
+Not yet tested on a real kettle by this project; the login was tested on a real v1 by [perseus177/ha-xiaomi-kettle-ble](https://github.com/perseus177/ha-xiaomi-kettle-ble). Only **v4** can't be added: the login needs the product ID, no v4 firmware image exists, and the ID isn't in the miot-spec registry. If you have a v4, please open an issue with its Bluetooth advertisement.
 
 | Model ID | Product |
 |---|---|
@@ -48,6 +48,8 @@ Not yet tested on a real kettle by this project; the login was tested on a real 
 | `yunmi.kettle.v5` | Mi Smart Kettle, Korea |
 | `yunmi.kettle.v6` | Viomi Smart Kettle (no product page) |
 | `yunmi.kettle.v7` | Viomi Smart Kettle, global |
+
+`v4` is a real but obscure variant (it shares the v1–v5 Mi Home plugin and has firmware on Xiaomi's servers); it isn't supported only because its firmware wasn't downloaded, so its product ID is unknown. `v8` is not a product — Xiaomi's registry lists it as an empty entry (no plugin, no firmware), a reserved/abandoned number between the last QN902x kettle (v7) and the first Telink Pro (v9). How the v1–v7 firmware was read, and the default AES key, are in [ota-decryption.md](ota-decryption.md).
 
 ### 4. Wi-Fi, miIO / MIoT spec: [Wi-Fi kettles](#wi-fi-kettles-kettle-2-pro-and-3-pro) and [other devices](#other-kettle-type-devices): out of scope for a Bluetooth integration
 
@@ -76,7 +78,7 @@ Pro gen 1 and Pro gen 2 look the same and are both sold as "Mi Smart Kettle Pro"
 | Product ID in the `FE95` advertisement | 1497 / 2526 / 2527 / 2528 | 6153 / 6735 / 6736 / 6737 |
 | Chip | Telink TLSR8269 | Telink TLSR8251 |
 
-Product IDs of all models: v1 131, v2 275, v3 395, v5 738, v7 1116, v9 1497, v10 2526, v11 2527, v12 2528, v13 6153, v14 6735, v15 6736, v16 6737, v19 9309, `xiaomi.kettle.v20` 19265, `v21` 19266, `ym3pro` 23013. Xiaomi Bluetooth devices broadcast it in the `FE95` service data (MiBeacon), so discovery could match on it instead of the name.
+Product IDs of all models: v1 131, v2 275, v3 395, v5 738, v6 887, v7 1116, v9 1497, v10 2526, v11 2527, v12 2528, v13 6153, v14 6735, v15 6736, v16 6737, v19 9309, `xiaomi.kettle.v20` 19265, `v21` 19266, `ym3pro` 23013. Xiaomi Bluetooth devices broadcast it in the `FE95` service data (MiBeacon), so discovery matches on it rather than the name. The v1–v3, v5–v7 IDs were read from the MiBeacon template (`02 01 06 53 <pid LE> 02 14 11 13`) in the decrypted OTA firmware; **v4 is the only unknown** (no firmware image, not in the miot-spec registry), so it can't be added until an owner reports the ID. All of Kettle gen 0 (v1–v7, Viomi included) advertises as `MiKettle`, which only identifies the family — the product ID tells the models apart.
 
 ## Markets, servers and latest firmware
 
@@ -175,7 +177,13 @@ Evidence: the Xiaomi Home plugins of v9, v10, v11 and v12 have byte-identical co
 
 The original Mi Smart Kettle (YM-K1501) and the Viomi Smart Kettle. Supported as beta since 0.9.0 (v1, v2, v3, v5, v7). They use Xiaomi's **older login**. The data service has the same UUID and characteristic names as Pro gen 1, but different contents.
 
-Evidence: the readable Xiaomi Home plugins (one shared by v1–v5, one by v6–v7; both speak the same protocol and differ only in the screen), [drndos/mikettle](https://github.com/drndos/mikettle), which implements the login for v2, and [perseus177/ha-xiaomi-kettle-ble](https://github.com/perseus177/ha-xiaomi-kettle-ble), tested on a v1. The firmware update files are encrypted.
+Evidence: the readable Xiaomi Home plugins (one shared by v1–v5, one by v6–v7; both speak the same protocol and differ only in the screen), [drndos/mikettle](https://github.com/drndos/mikettle), which implements the login for v2, [perseus177/ha-xiaomi-kettle-ble](https://github.com/perseus177/ha-xiaomi-kettle-ble), tested on a v1, and a decrypted flash dump of a real v2 (see below).
+
+- **Chip:** Quintic/NXP **QN9022** (ARM Cortex-M0, external SPI flash), not the Telink of the Pro models. This matches the `FEE8` NXP-style OTA service below.
+- **Advertising name:** `MiKettle` for **all** of v1–v7 (confirmed as an AD type 0x09 "MiKettle" in the decrypted OTA firmware of every model, the v6/v7 Viomi kettles included). The name is shared, so it only marks the family; the FE95 product ID tells the models apart. Each image also carries a plain `Viomi` string, but that is not the advertised name.
+- **Firmware encryption — two separate layers:**
+  - *At rest:* the SPI flash is encrypted with a key unique to each MCU and held inside the chip ([aleaksah's teardown](https://habr.com/ru/articles/663312/), [qn902x-dump](https://github.com/a-sakharov/qn902x-dump)); a dumped chip gives its decrypted contents.
+  - *Cloud OTA `.bin`:* packed by the QN902x SDK's `qotapack` tool — a 2-byte format version (`0x0010`) then AES-128-ECB over the byte-reversed remainder (see [qotaunpack](https://github.com/ramikg/qotaunpack)). Yunmi shipped the SDK's **example key `11223344556677889900AABBCCDDEEFF`** unchanged, so every v1–v7 image decrypts (CRC-16/CCITT valid), which is how the advertised name and the product IDs above were recovered. This key is unrelated to the per-chip at-rest key.
 
 The login stores the token: the first token a kettle sees is the one it accepts from then on. A kettle bound to Xiaomi Home only accepts that token; a reset kettle accepts a new one, which is how "Set up without Xiaomi account" binds it. The same applies after removing the kettle from Home Assistant: setting it up again needs the token from before (or a kettle reset); otherwise setup stops with "the kettle did not accept the token".
 

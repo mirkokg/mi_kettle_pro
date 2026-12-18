@@ -23,8 +23,8 @@ Xiaomi sold three generations of Bluetooth kettles, each with its own protocol. 
 | | `yunmi.kettle.v10` | Mi Smart Kettle Pro, Hong Kong | **Yes**: same firmware (4.1.0_0003) and identical Mi Home plugin |
 | | `yunmi.kettle.v11` | Mi Smart Kettle Pro, Korea | **Yes**: same firmware (4.1.0_0003) and identical Mi Home plugin |
 | **Bluetooth, Standard Auth + MIoT spec** | `yunmi.kettle.v13`, `v14`, `v15`, `v16` | Mi Smart Kettle Pro, 2022 and later (Telink 8251 chip) | **Beta** (0.9.0): not tested on a real kettle yet |
-| **Bluetooth, legacy Mi login** | `yunmi.kettle.v1`, `v2`, `v3`, `v5`, `v7` | Mi Smart Kettle (not Pro, YM-K1501), Viomi Smart Kettle | **Beta** (0.9.0): not tested on a real kettle yet |
-| | `yunmi.kettle.v4`, `v6` | Mi Smart Kettle, Viomi Smart Kettle | **Not yet**: product ID unknown, please open an issue if you have one |
+| **Bluetooth, legacy Mi login** | `yunmi.kettle.v1`, `v2`, `v3`, `v5`, `v6`, `v7` | Mi Smart Kettle (not Pro, YM-K1501), Viomi Smart Kettle | **Beta** (0.9.0): not tested on a real kettle yet |
+| | `yunmi.kettle.v4` | Mi Smart Kettle | **Not yet**: product ID unknown, please open an issue if you have one |
 | **Wi-Fi (miIO / MIoT spec)** | `yunmi.kettle.v19`, `xiaomi.kettle.v20`, `v21` | Mi / Xiaomi Smart Kettle 2 Pro | **No**: use [hass-xiaomi-miot](https://github.com/al-one/hass-xiaomi-miot) |
 | | `xiaomi.kettle.ym3pro` | Mijia kettle 3 Pro | **No** |
 | | `xiaomi.kettle.mek*`, `yunmi.kettle.r*`, other brands | hot water dispensers, tea bars | **No** |
@@ -36,7 +36,7 @@ Markets: v9 is sold in China, v10 in Hong Kong, v11 in Korea and v12 globally ou
 How to find the model ID:
 - Setup with **Sign in with Xiaomi account** shows the model of every kettle on the account, and only offers the supported ones.
 - Home Assistant's Bluetooth discovery recognises the model from the product ID the kettle advertises.
-- Over Bluetooth, Pro gen 1 kettles advertise as `MiKetv9`, `MiKetv10`, `MiKetv11` or `MiKetv12`; all 2022 kettles (v13–v16) advertise as `MiKetv13`. You can see the name in Home Assistant under **Settings > Devices & services > Bluetooth > Advertisement monitor**, or in any Bluetooth scanner app.
+- Over Bluetooth, Pro gen 1 kettles advertise as `MiKetv9`, `MiKetv10`, `MiKetv11` or `MiKetv12`; all 2022 kettles (v13–v16) advertise as `MiKetv13`; the older Mi Smart Kettle and Viomi (v1–v7) all advertise as `MiKettle` (the model is told apart by the product ID). You can see the name in Home Assistant under **Settings > Devices & services > Bluetooth > Advertisement monitor**, or in any Bluetooth scanner app.
 - The firmware version in the Xiaomi Home app: v9–v12 have `4.1.0_…`, v13–v16 `2.1.0_…`.
 
 How this was checked: every kettle in Xiaomi's MIoT spec registry and the Xiaomi Home app was listed, and the Mi Home plugin and latest firmware of each Bluetooth model were downloaded from Xiaomi's servers and compared. v9 to v12 use byte-identical plugin code, and the firmware of all four contains the `AA01`–`AA05` service and Xiaomi Standard Auth. The v13 and v14 firmware has Standard Auth but no `AA0x` service.

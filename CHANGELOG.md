@@ -2,6 +2,17 @@
 
 Notable changes to this integration. Full notes for each version are on the [releases page](https://github.com/mirkokg/mi_kettle_pro/releases).
 
+## [0.9.1] - 2026-12-18
+
+### Added
+- **`yunmi.kettle.v6`** (Viomi Smart Kettle, beta). Its MiBeacon product ID (887) was recovered by decrypting the model's OTA firmware, so the legacy login works for it like v7.
+- [doc/ota-decryption.md](https://github.com/mirkokg/mi_kettle_pro/blob/main/doc/ota-decryption.md): how the QN902x (NXP/Quintic) kettle OTA images are encrypted and read, including the SDK default AES key the firmware ships with.
+
+### Changed
+- All legacy kettles (v1–v7, Viomi included) are now known to advertise as `MiKettle`; added a Bluetooth discovery matcher for it. Discovery still identifies the exact model from the FE95 product ID.
+- Discovery no longer guesses a specific legacy model from the shared `MiKettle` name — the product ID decides, so a wrong guess can't break the login.
+- doc/models.md: corrected the gen-0 chip to QN902x (not Telink); documented the advertised name, product IDs (incl. v6) and why v4/v8 are absent.
+
 ## [0.9.0] - 2026-12-18
 
 Support for every Xiaomi Bluetooth kettle. The Mi Smart Kettle Pro v9–v12 works as before (an existing setup upgrades without changes; checked entity by entity). The new models are marked **beta**: they were tested against simulated kettles only, not yet on real ones. If you have one, please [report](https://github.com/mirkokg/mi_kettle_pro/issues) what works, with the debug log.
