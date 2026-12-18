@@ -1,0 +1,210 @@
+# Kettle models and their protocols
+
+Which Xiaomi / Viomi kettles exist in the Xiaomi Home app, which ones this integration supports, and how each family talks. Written so that support for more models can be added later.
+
+Short answer: **`yunmi.kettle.v9`, `v10`, `v11` and `v12` work.** Everything else uses a different protocol (see the table).
+
+## How this was checked (December 2026)
+
+- **Which kettles exist:** every model with a kettle spec in Xiaomi's public MIoT spec registry (`miot-spec.org`, 94 models, most of them unreleased test entries), every product found by searching the [miot-spec.com](https://home.miot-spec.com) product directory, and every `yunmi.kettle.v*`, `yunmi.kettle.r*`, `xiaomi.kettle.v*` and `viomi.kettle.v*` name up to 30. A model counts as "in the Xiaomi Home app" if Xiaomi's plugin service returns a device plugin for it.
+- **Protocol:** the Xiaomi Home device plugin of every model (downloaded from Xiaomi's servers), the latest firmware of every Bluetooth model, and the published MIoT specs. The plugins of the older models are readable JavaScript. Newer plugins (v13 and later) are encrypted, so for those the firmware and the spec are the evidence.
+- **Product names, chips and release dates:** the miot-spec.com product directory.
+- **Spec over Bluetooth (v13–v16):** the Xiaomi Home Android app, which implements the transport.
+
+No decompiled Xiaomi code is included here: this page describes the protocols.
+
+## All kettles in the Xiaomi Home app
+
+| Model ID | Product | Connection | Protocol family | Works with this integration |
+|---|---|---|---|---|
+| `yunmi.kettle.v12` | Mi Smart Kettle Pro, global (MJHWSH02YM), 2020 | Bluetooth | [Pro gen 1](#pro-gen-1-v9v12) | **Yes**, tested |
+| `yunmi.kettle.v9` | Mi Smart Kettle Pro, China (米家恒温电水壶 Pro, 2nd gen), 2020 | Bluetooth | Pro gen 1 | **Yes** (same plugin code and firmware family) |
+| `yunmi.kettle.v10` | Mi Smart Kettle Pro, Hong Kong, 2020 | Bluetooth | Pro gen 1 | **Yes** (the v12 firmware is also built for v10) |
+| `yunmi.kettle.v11` | Mi Smart Kettle Pro, Korea, 2020 | Bluetooth | Pro gen 1 | **Expected** (same plugin code; no firmware published) |
+| `yunmi.kettle.v13` | 米家恒温电水壶 Pro, China, Telink 8251, 2022 | Bluetooth | [Pro gen 2](#pro-gen-2-v13v16) | No |
+| `yunmi.kettle.v14` | Mi Smart Kettle Pro, global, Telink 8251, 2022 | Bluetooth | Pro gen 2 | No |
+| `yunmi.kettle.v15` | Mi Smart Kettle Pro, Korea, Telink 8251, 2023 | Bluetooth | Pro gen 2 | No |
+| `yunmi.kettle.v16` | Mi Smart Kettle Pro, Hong Kong, Telink 8251, 2022 | Bluetooth | Pro gen 2 | No |
+| `yunmi.kettle.v1` | 米家恒温电水壶 (Mi Smart Kettle), China, 2017 | Bluetooth | [Kettle gen 0](#kettle-gen-0-v1v7) | No |
+| `yunmi.kettle.v2` | Mi Smart Kettle, global (YM-K1501) | Bluetooth | Kettle gen 0 | No |
+| `yunmi.kettle.v3` | Mi Smart Kettle, Taiwan | Bluetooth | Kettle gen 0 | No |
+| `yunmi.kettle.v4` | Mi Smart Kettle (no product page) | Bluetooth | Kettle gen 0 | No |
+| `yunmi.kettle.v5` | Mi Smart Kettle, Korea | Bluetooth | Kettle gen 0 | No |
+| `yunmi.kettle.v6` | Viomi Smart Kettle (no product page) | Bluetooth | Kettle gen 0 | No |
+| `yunmi.kettle.v7` | Viomi Smart Kettle, global | Bluetooth | Kettle gen 0 | No |
+| `yunmi.kettle.v19` | 米家恒温电水壶 2 Pro (Mi Smart Kettle 2 Pro), China, 2022 | Wi-Fi | [Kettle 2 Pro / 3 Pro](#wi-fi-kettles-kettle-2-pro-and-3-pro) | No (Wi-Fi) |
+| `xiaomi.kettle.v20` | Xiaomi Smart Kettle 2 Pro, EU, 2024 | Wi-Fi | Kettle 2 Pro / 3 Pro | No (Wi-Fi) |
+| `xiaomi.kettle.v21` | Xiaomi Smart Kettle 2 Pro, Taiwan, 2024 | Wi-Fi | Kettle 2 Pro / 3 Pro | No (Wi-Fi) |
+| `xiaomi.kettle.ym3pro` | 米家恒温电水壶 3 Pro, China, 2025 | Wi-Fi | Kettle 2 Pro / 3 Pro | No (Wi-Fi) |
+| `xiaomi.kettle.mek01`, `mek02`, `mek101`, `mek21` | Mijia / Xiaomi Smart Electric Hot Water Dispenser 5L (thermo pot), 2023–2026 | Wi-Fi | [Other kettle-type devices](#other-kettle-type-devices) | No (Wi-Fi) |
+| `yunmi.kettle.r1`, `r2`, `r3`, `r5`, `r7` | Viomi instant hot water dispensers | Wi-Fi (miIO) | Other | No (Wi-Fi) |
+| `morfun.kettle.mf809` | Morfun instant tea bar | Wi-Fi (miIO) | Other | No (Wi-Fi) |
+| `wxjzkj.kettle.lxj001`, `lxj002` | 李享佳 electric tea stoves | Wi-Fi | Other | No (Wi-Fi) |
+| `xptech.kettle.xp001` | 享泡 smart electric kettle | Wi-Fi | Other | No (Wi-Fi) |
+
+Registered in the spec registry but **not** available in the Xiaomi Home app (no device plugin, no product page): `ghome.kettle.sf009`, `golden.kettle.wd01ei`, `lxk.kettle.ysj`. About 60 more registry entries are unreleased `debug` specs (`miot.kettle.*`, `xptech.kettle.test*`, `yunmi.kettle.v17`, `v18`, `sh1`, …). No plugin exists for `yunmi.kettle.v8`.
+
+### Telling the models apart
+
+Pro gen 1 and Pro gen 2 look the same and are both sold as "Mi Smart Kettle Pro". Ways to tell:
+
+| | Pro gen 1 (v9–v12) | Pro gen 2 (v13–v16) |
+|---|---|---|
+| Bluetooth name | `MiKetv9`, `MiKetv10`, `MiKetv12` (v11 presumably `MiKetv11`) | `MiKetv13` (also on v14) |
+| Firmware version in Xiaomi Home | `4.1.0_…` | `2.1.0_…` |
+| Product ID in the `FE95` advertisement | 1497 / 2526 / 2527 / 2528 | 6153 / 6735 / 6736 / 6737 |
+| Chip | Telink TLSR8269 | Telink TLSR8251 |
+
+Product IDs of all models: v1 131, v2 275, v3 395, v5 738, v7 1116, v9 1497, v10 2526, v11 2527, v12 2528, v13 6153, v14 6735, v15 6736, v16 6737, v19 9309, `xiaomi.kettle.v20` 19265, `v21` 19266, `ym3pro` 23013. Xiaomi Bluetooth devices broadcast it in the `FE95` service data (MiBeacon), so discovery could match on it instead of the name.
+
+---
+
+## Pro gen 1 (v9–v12)
+
+**Implemented by this integration.** Full details on the wiki: [BLE protocol](https://github.com/mirkokg/mi_kettle_pro/wiki/BLE-protocol).
+
+Evidence: the Xiaomi Home plugins of v9, v10, v11 and v12 have byte-identical code. The v9 (4.1.0_0024) and v12 (4.1.0_0003) firmware contain the same GATT service, Xiaomi Standard Auth and the advertised names; the v12 build also contains `MiKetv10`.
+
+- **Chip:** Telink TLSR8269, single chip (Bluetooth and heater control).
+- **Advertising name:** `MiKetv9`, `MiKetv10`, `MiKetv12`.
+- **Login:** Xiaomi **Standard Auth** on the `FE95` service: control `0x0010`, data `0x0019`. Token (12 bytes) from the Xiaomi cloud or from binding (ECDH P-256, HKDF `mible-setup-info`); session login with HKDF `mible-login-info` and HMAC-SHA256 signatures.
+- **Data service** `01344736-0000-1000-8000-262837236156`, not encrypted (the login only unlocks it):
+
+| Characteristic | Access | Content |
+|---|---|---|
+| `AA01` | write (with response) | `[preset 0–4, warm mode]` |
+| `AA02` | notify | 11-byte status: status, key, done, error, preset, current temperature °C, warm mode, keep-warm minutes (2 bytes LE), reboil, memory |
+| `AA03` | read / notify | 10-byte preset table: for each of the 5 presets, temperature °C then keep-warm duration in half-hours (`t0 d0 t1 d1 …`) |
+| `AA04` | write (with response) | 10-byte preset table (same layout) |
+| `AA05` | write (with response) | `[memory, reboil]` |
+
+- **Device information** `180A`: `2A28` software revision and the usual model/serial/firmware strings.
+- **OTA:** Telink OTA service `00010203-0405-0607-0809-0a0b0c0d1912`, characteristic `…2b12`.
+- **Spec:** v9 has a minimal released MIoT spec (one property, `ble-keep-warm-time`, minutes 30–720). v10–v12 have none. The plugin doesn't use it.
+- **Not possible over Bluetooth:** starting or stopping the boil; the kettle only reports it.
+
+---
+
+## Kettle gen 0 (v1–v7)
+
+The original Mi Smart Kettle (YM-K1501) and the Viomi Smart Kettle. Not supported: they use Xiaomi's **older login**. The data service has the same UUID and characteristic names as Pro gen 1, but different contents.
+
+Evidence: the readable Xiaomi Home plugins (one shared by v1–v5, one by v6–v7), and [drndos/mikettle](https://github.com/drndos/mikettle), which implements the login for v2. The firmware update files are encrypted.
+
+- **Login:** legacy Mi auth on the `FE95` service. The app writes `90 CA 85 DE` to the auth-init characteristic, then exchanges RC4-encrypted values derived from the token, the reversed MAC address and the **product ID** (see the table above; drndos uses 275, which is v2's product ID). The token comes from the Xiaomi cloud. There is no ECDH binding.
+- **Data service** `01344736-0000-1000-8000-262837236156`:
+
+| Characteristic | Access | Content |
+|---|---|---|
+| `AA01` | write | `[warm mode, temperature °C]` to set the keep-warm mode and temperature; `[0x03, 0/1]` to switch "keep warm after lifting" |
+| `AA02` | notify | 12-byte status, see below |
+| `AA04` | write | `[keep-warm time in half-hours]` (1 byte) |
+| `AA05` | write | `[1 = don't reboil, 0 = reboil]` |
+
+`AA02` status (both plugins read the same bytes; value names from drndos/mikettle):
+
+| Byte | Meaning |
+|---|---|
+| 0 | status (0 idle, 1 heating, 2 cooling, 3 keeping warm) |
+| 1 | mode: 1 boil, 3 keep warm, 255 none |
+| 2 | heating done |
+| 3 | error (0 = none) |
+| 4 | keep-warm temperature °C |
+| 5 | current temperature °C |
+| 6 | keep-warm type: 0 heat up to the temperature, 1 boil then cool down |
+| 7–8 | keep-warm time elapsed, minutes, little endian |
+| 9 | "don't reboil" flag |
+| 10 | keep-warm time setting, half-hours |
+| 11 | keep warm after lifting (memory) |
+
+- **OTA:** Xiaomi/NXP-style OTA service `FEE8`, characteristics `003784CF-F7E3-55B4-6C4C-9FD140100A16` and `013784CF-…`.
+- **What support would need:** the legacy login (as in drndos/mikettle) with the product ID per model, a 12-byte status parser, and different write formats. No presets: one keep-warm temperature and duration.
+
+---
+
+## Pro gen 2 (v13–v16)
+
+Same name and look as Pro gen 1, new electronics (Telink TLSR8251, 2022 and later). Not supported: the kettle has **no `AA0x` data service**; everything goes through MIoT spec properties.
+
+Evidence: v13 (2.1.0_0030) and v14 (2.1.0_0029) firmware: Standard Auth labels and P-256 constants present, no `AA01`–`AA05` characteristic table, spec property handling, advertised name `MiKetv13` in both. The released MIoT specs of v13–v16. The plugins are encrypted.
+
+- **Login:** Xiaomi **Standard Auth**, like Pro gen 1 (the firmware has `mible-setup-info`, `mible-login-info` and the P-256 constants). This integration's login and binding code should work unchanged.
+- **Transport for properties:** Xiaomi "BLE spec v2", taken from the Xiaomi Home app (Android). Not yet tried on a v13–v16 kettle.
+  - **Characteristics** on the `FE95` service: `0x001A` for writes (write without response) and `0x001B` for notifications. The app treats a device as spec-capable when both exist after login, then enables notifications on `0x001B` and `0x001A`. Responses can arrive on either.
+  - **Encryption:** the 64-byte session key from the Standard Auth login (HKDF `mible-login-info`), the same one this integration already derives:
+
+    | Bytes | Use |
+    |---|---|
+    | 0–15 | device→app AES key |
+    | 16–31 | app→device AES key |
+    | 32–35 | device→app IV |
+    | 36–39 | app→device IV |
+
+    Each message is AES-CCM with a 4-byte MIC and no AAD. The nonce is `IV(4) ‖ 00 00 00 00 ‖ seq (u16 LE) ‖ seq high word (u16 LE)`, and the message is sent as `seq (u16 LE) ‖ ciphertext ‖ MIC`. Counters start at 0 after every login; the high word increments when bit 15 of the 16-bit counter flips.
+  - **Framing:** the same parcel scheme as the login. A control packet `00 00 00 00 <frame count u16>` comes first. The receiver answers `00 00 01 01` (ready), the frames follow as `seq (u16, from 1) ‖ chunk`, and the receiver confirms with `00 00 01 00` (all received) or `00 00 01 05 <missing seq…>`. Chunks are 18 bytes, or MTU − 5 after an MTU exchange. No CRC.
+  - **Spec frame** (plaintext, little endian): `u16 (version << 12 | frame length) ‖ tid (u16) ‖ opcode (u8) ‖ body`. The app sends version 2; tid counts from 1. Values are written as `u16 (type << 12 | byte length) ‖ value`, with types bool 0, uint8 1, int8 2, uint16 3, int16 4, uint32 5, int32 6, uint64 7, int64 8, float 9, string 10. In requests `siid` is u8 and `piid` u16; in responses from a version 1 device `piid` is u8.
+
+    | Opcode | Direction | Body |
+    |---|---|---|
+    | `0x00` | set properties | `count u8`, then per property `siid u8, piid u16, type/len u16, value` |
+    | `0x01` | set response | `count u8`, then per property `siid, piid, status u16` |
+    | `0x02` | get properties | `count u8`, then per property `siid u8, piid u16` |
+    | `0x03` | get response | `count u8`, then per property `siid, piid, status u16`, followed by `type/len, value` when status is 0 |
+    | `0x04` | properties changed (notification) | `count u8`, then per property `siid, piid, type/len, value` |
+    | `0x05` | action | `siid u8, aiid u8, count u8`, then per argument `piid u16, type/len, value` |
+    | `0x06` | action response | `code u16`, then optional results |
+    | `0x07` | event | `siid u8, eiid, count u8`, then per argument `piid, type/len, value` |
+    | `0xF0` | protocol version | request `05 20 <tid> F0`; the version is in the header of the reply. The app refuses devices above version 2. |
+- **Properties** (spec `urn:miot-spec-v2:device:kettle:0000A009:yunmi-v13:1`, same for v14–v16 except the durations):
+
+| siid.piid | Name | Type | Access | Values |
+|---|---|---|---|---|
+| 2.1 | system-status | uint8 | read, notify | 0 standby, 1 heating, 2 boil and keep warm, 3 heat to set temperature and keep warm, 4 cooling, 5 abnormal |
+| 2.2 | err-state | uint8 | read, notify | 1 heating failure, 2 temperature sensor failure, 4 dry boil |
+| 3.1 | insulation-mode | uint8 | read, notify, write | 0 keep warm after boiling, 1 keep warm without boiling |
+| 3.2 | insulation-switch | bool | read, notify, write | keep warm on/off |
+| 3.3 | insulation-gear | uint8 | read, notify | active preset 0–4 |
+| 3.5 | keep-warn-time | uint16 | read, notify | seconds, 0–43200 |
+| 3.6 | water-temp | uint8 | read, notify | °C |
+| 5.1–5.5 | level-one … level-five | uint8 | read, notify, write | preset temperatures °C |
+| 5.6–5.10 | duration-one … duration-five | v13: uint8 1–24; v14–v16: uint16 minutes 30–720 | read, notify, write | preset durations |
+
+The functions are the same as Pro gen 1 (five presets, keep-warm modes, status, errors), so the Home Assistant entities could stay the same: only the transport layer would change.
+
+- **What support would need:** after the existing login, the spec transport above (one more channel on `0x001A`/`0x001B` with AES-CCM, the parcel framing this integration already has for the login, and the spec frame encoding), mapping of the properties to the existing entities, and the per-model duration format. Discovery name `MiKetv13`, product IDs 6153, 6735, 6736, 6737.
+
+---
+
+## Wi-Fi kettles (Kettle 2 Pro and 3 Pro)
+
+`yunmi.kettle.v19` (Mi Smart Kettle 2 Pro, China), `xiaomi.kettle.v20` (Xiaomi Smart Kettle 2 Pro, EU), `xiaomi.kettle.v21` (Taiwan) and `xiaomi.kettle.ym3pro` (Mijia kettle 3 Pro). Not supported: they connect over **Wi-Fi** (the v19 firmware is ESP32 / ESP-IDF), not Bluetooth. They speak MIoT spec over Xiaomi's miIO protocol (local UDP port 54321 with the device token, or through the Xiaomi cloud), so they belong in a Wi-Fi integration, such as Xiaomi's official Home Assistant integration, which builds entities from the MIoT spec.
+
+Spec (v19 version 2; v20/v21 add `2.7 on`; ym3pro adds an `extend-mode` service):
+
+| Service | Properties | Actions / events |
+|---|---|---|
+| 2 kettle | status (0 idle, 1 heating, 2 boiling, 3 cooling, 4 keep warm), fault, temperature, target-temperature (40–99 °C), auto-keep-warm, keep-warm-temperature | |
+| 3 function | keep-warm-time (60–1440 min), custom-knob-temp, lift-remember-temp, boiling-reminder, keep-warm-reminder, kettle-lifting, extended-mode, warming-time, target-mode, heat-mode, boil-mode | action stop-work; events start-heating, start-boiling, boiling-complete, start-keep-warm, keep-warm-complete, fault-happen, boiling-reminder, keep-warm-reminder |
+| 4 knob-setting | knob-sequence, knob-one … knob-six (string) | |
+| 5 local-timing | scene-sequence, scene-one … scene-five (string) | action push-water-reminder; event drink-notify |
+| 6 no-disturb | no-disturb | |
+
+Unlike the Bluetooth kettles, these can stop heating remotely (`stop-work`).
+
+## Other kettle-type devices
+
+All Wi-Fi, all MIoT spec (or miIO) devices; listed for completeness:
+
+- **`xiaomi.kettle.mek01`, `mek02`, `mek101`, `mek21`:** 5 L electric hot water dispensers / thermo pots. Service 2 `kettle` with status, mode, fault, temperatures, boiling point, dechlorination, rapid cooling, water level; actions start-cook, cancel-cooking; child lock, alarm, screen.
+- **`yunmi.kettle.r1`, `r2`, `r3`, `r5`, `r7`:** Viomi instant hot water dispensers (miIO; r7 on ESP32 with spec). Temperature, target temperature, mode, TDS; r7 adds UV, child lock, drink reminder.
+- **`morfun.kettle.mf809`:** instant tea bar: status, on, mode, temperatures, water level, TDS, dispensing.
+- **`wxjzkj.kettle.lxj001`, `lxj002`:** tea stoves: status, on, target temperature, temperature, water modes, disinfection.
+- **`xptech.kettle.xp001`:** kettle with water level, reservation, dispensing.
+
+## Adding support for another model
+
+1. Confirm the family with the table above (model ID, Bluetooth name, firmware version).
+2. **Pro gen 2:** reuse the Standard Auth login and binding (`mi_kettle_pro_ble.py`, `register.py`); add the spec transport and map the properties in the table to the existing entities.
+3. **Kettle gen 0:** add the legacy login (product ID per model) and the 12-byte status / write formats; simpler settings (one keep-warm temperature and duration, no presets).
+4. Add the model to `SUPPORTED_MODELS` in `cloud.py` and its advertised name to `KETTLE_NAMES` in `config_flow.py` and the `bluetooth` matchers in `manifest.json`.
+5. Test with a real kettle and add it to the README.

@@ -23,15 +23,19 @@ The stock firmware has no BLE command to start heating. Boiling is started with 
 | `yunmi.kettle.v10` | Mi Smart Kettle Pro, Hong Kong | **Yes**: the v12 firmware is built for v10 too; identical Mi Home plugin |
 | `yunmi.kettle.v11` | Mi Smart Kettle Pro, Korea | **Expected**: identical Mi Home plugin; no firmware published to check |
 | `yunmi.kettle.v13`, `v14`, `v15`, `v16` | Mi Smart Kettle Pro, 2022 and later (Telink 8251 chip) | **No**: the login is the same, but status and settings use MIoT spec properties instead of the `AA0x` characteristics |
-| `yunmi.kettle.v19` | Mi Smart Kettle 2 Pro | **No**: Wi-Fi |
 | `yunmi.kettle.v1` to `v7` | Mi Smart Kettle (not Pro), Viomi Smart Kettle | **No**: older login (see [drndos/mikettle](https://github.com/drndos/mikettle)) |
+| `yunmi.kettle.v19`, `xiaomi.kettle.v20`, `v21` | Mi / Xiaomi Smart Kettle 2 Pro | **No**: Wi-Fi |
+| `xiaomi.kettle.ym3pro` | Mijia kettle 3 Pro | **No**: Wi-Fi |
+| `xiaomi.kettle.mek*`, `yunmi.kettle.r*`, other brands | hot water dispensers, tea bars | **No**: Wi-Fi |
 
 How to find the model ID:
 - Setup with **Sign in with Xiaomi account** shows the model of every kettle on the account, and only offers the supported ones.
 - Over Bluetooth, supported kettles advertise as `MiKetv9`, `MiKetv10`, `MiKetv11` or `MiKetv12`. The 2022 kettles advertise as `MiKetv13`. You can see the name in Home Assistant under **Settings > Devices & services > Bluetooth > Advertisement monitor**, or in any Bluetooth scanner app.
 - The firmware version in the Xiaomi Home app: supported kettles have `4.1.0_…`, the 2022 kettles `2.1.0_…`.
 
-How this was checked: the Mi Home plugin and the latest firmware of every `yunmi.kettle` model were downloaded from Xiaomi's servers and compared. v9 to v12 use byte-identical plugin code, and their firmware contains the `AA01`–`AA05` service and Xiaomi Standard Auth. The v13 and v14 firmware has Standard Auth but no `AA0x` service.
+How this was checked: every kettle in Xiaomi's MIoT spec registry and the Xiaomi Home app was listed, and the Mi Home plugin and latest firmware of each Bluetooth model were downloaded from Xiaomi's servers and compared. v9 to v12 use byte-identical plugin code, and their firmware contains the `AA01`–`AA05` service and Xiaomi Standard Auth. The v13 and v14 firmware has Standard Auth but no `AA0x` service.
+
+The full list of kettles, how to tell them apart, and the protocol of every model family (for adding support later) are in [doc/models.md](doc/models.md).
 
 ## Preparation
 1. Recommended Version:
