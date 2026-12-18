@@ -13,7 +13,7 @@ Short answer: **`yunmi.kettle.v9`, `v10`, `v11` and `v12` work.** Everything els
 
 No decompiled Xiaomi code is included here: this page describes the protocols.
 
-Each model ID in the tables below links to that model's MIoT spec on [miot-spec.com](https://home.miot-spec.com) (`https://home.miot-spec.com/s/<model>`).
+Each model ID in the tables below links to that model's MIoT spec on [miot-spec.com](https://home.miot-spec.com) (`https://home.miot-spec.com/p/<model>`). `v4` and `v6` have no product page there, so they link to the search (`/s/`) instead.
 
 ## All kettles in the Xiaomi Home app, by protocol
 
@@ -21,10 +21,10 @@ Each model ID in the tables below links to that model's MIoT spec on [miot-spec.
 
 | Model ID | Product | Works |
 |---|---|---|
-| [`yunmi.kettle.v12`](https://home.miot-spec.com/s/yunmi.kettle.v12) | Mi Smart Kettle Pro, global (MJHWSH02YM), 2020 | **Yes**, tested |
-| [`yunmi.kettle.v9`](https://home.miot-spec.com/s/yunmi.kettle.v9) | Mi Smart Kettle Pro, China (米家恒温电水壶 Pro, 2nd gen), 2020 | **Yes** (same plugin code and firmware family) |
-| [`yunmi.kettle.v10`](https://home.miot-spec.com/s/yunmi.kettle.v10) | Mi Smart Kettle Pro, Hong Kong, 2020 | **Yes** (same firmware and plugin code) |
-| [`yunmi.kettle.v11`](https://home.miot-spec.com/s/yunmi.kettle.v11) | Mi Smart Kettle Pro, Korea, 2020 | **Yes** (same firmware and plugin code) |
+| [`yunmi.kettle.v12`](https://home.miot-spec.com/p/yunmi.kettle.v12) | Mi Smart Kettle Pro, global (MJHWSH02YM), 2020 — Telink TLSR8269 | **Yes**, tested |
+| [`yunmi.kettle.v9`](https://home.miot-spec.com/p/yunmi.kettle.v9) | Mi Smart Kettle Pro, China (米家恒温电水壶 Pro, 2nd gen), 2020 — Telink TLSR8269 | **Yes** (same plugin code and firmware family) |
+| [`yunmi.kettle.v10`](https://home.miot-spec.com/p/yunmi.kettle.v10) | Mi Smart Kettle Pro, Hong Kong, 2020 — Telink TLSR8269 | **Yes** (same firmware and plugin code) |
+| [`yunmi.kettle.v11`](https://home.miot-spec.com/p/yunmi.kettle.v11) | Mi Smart Kettle Pro, Korea, 2020 — Telink TLSR8269 | **Yes** (same firmware and plugin code) |
 
 ### 2. Bluetooth, Standard Auth + MIoT spec over Bluetooth: [Pro gen 2](#pro-gen-2-v13v16): **beta** (since 0.9.0)
 
@@ -32,10 +32,10 @@ Same login as category 1. Supported since 0.9.0, not yet tested on a real kettle
 
 | Model ID | Product |
 |---|---|
-| [`yunmi.kettle.v13`](https://home.miot-spec.com/s/yunmi.kettle.v13) | 米家恒温电水壶 Pro, China, Telink 8251, 2022 |
-| [`yunmi.kettle.v14`](https://home.miot-spec.com/s/yunmi.kettle.v14) | Mi Smart Kettle Pro, global, Telink 8251, 2022 |
-| [`yunmi.kettle.v15`](https://home.miot-spec.com/s/yunmi.kettle.v15) | Mi Smart Kettle Pro, Korea, Telink 8251, 2023 |
-| [`yunmi.kettle.v16`](https://home.miot-spec.com/s/yunmi.kettle.v16) | Mi Smart Kettle Pro, Hong Kong, Telink 8251, 2022 |
+| [`yunmi.kettle.v13`](https://home.miot-spec.com/p/yunmi.kettle.v13) | 米家恒温电水壶 Pro, China, Telink 8251, 2022 |
+| [`yunmi.kettle.v14`](https://home.miot-spec.com/p/yunmi.kettle.v14) | Mi Smart Kettle Pro, global, Telink 8251, 2022 |
+| [`yunmi.kettle.v15`](https://home.miot-spec.com/p/yunmi.kettle.v15) | Mi Smart Kettle Pro, Korea, Telink 8251, 2023 |
+| [`yunmi.kettle.v16`](https://home.miot-spec.com/p/yunmi.kettle.v16) | Mi Smart Kettle Pro, Hong Kong, Telink 8251, 2022 |
 
 ### 3. Bluetooth, legacy Mi login + `AA0x` service: [Kettle gen 0](#kettle-gen-0-v1v7): **beta** for v1, v2, v3, v5, v6, v7 (since 0.9.0)
 
@@ -43,13 +43,13 @@ Not yet tested on a real kettle by this project; the login was tested on a real 
 
 | Model ID | Product |
 |---|---|
-| [`yunmi.kettle.v1`](https://home.miot-spec.com/s/yunmi.kettle.v1) | 米家恒温电水壶 (Mi Smart Kettle), China, 2017 |
-| [`yunmi.kettle.v2`](https://home.miot-spec.com/s/yunmi.kettle.v2) | Mi Smart Kettle, global (YM-K1501) |
-| [`yunmi.kettle.v3`](https://home.miot-spec.com/s/yunmi.kettle.v3) | Mi Smart Kettle, Taiwan |
-| [`yunmi.kettle.v4`](https://home.miot-spec.com/s/yunmi.kettle.v4) | Mi Smart Kettle (no product page) |
-| [`yunmi.kettle.v5`](https://home.miot-spec.com/s/yunmi.kettle.v5) | Mi Smart Kettle, Korea |
-| [`yunmi.kettle.v6`](https://home.miot-spec.com/s/yunmi.kettle.v6) | Viomi Smart Kettle (no product page) |
-| [`yunmi.kettle.v7`](https://home.miot-spec.com/s/yunmi.kettle.v7) | Viomi Smart Kettle, global |
+| [`yunmi.kettle.v1`](https://home.miot-spec.com/p/yunmi.kettle.v1) | 米家恒温电水壶 (Mi Smart Kettle), China, 2017 — QN9022 (NXP) |
+| [`yunmi.kettle.v2`](https://home.miot-spec.com/p/yunmi.kettle.v2) | Mi Smart Kettle, global (YM-K1501) — QN9022 (NXP) |
+| [`yunmi.kettle.v3`](https://home.miot-spec.com/p/yunmi.kettle.v3) | Mi Smart Kettle, Taiwan — QN9022 (NXP) |
+| [`yunmi.kettle.v4`](https://home.miot-spec.com/s/yunmi.kettle.v4) | Mi Smart Kettle (no product page) — QN9022 (NXP) |
+| [`yunmi.kettle.v5`](https://home.miot-spec.com/p/yunmi.kettle.v5) | Mi Smart Kettle, Korea — QN9022 (NXP) |
+| [`yunmi.kettle.v6`](https://home.miot-spec.com/s/yunmi.kettle.v6) | Viomi Smart Kettle (no product page) — QN9022 (NXP) |
+| [`yunmi.kettle.v7`](https://home.miot-spec.com/p/yunmi.kettle.v7) | Viomi Smart Kettle, global — QN9022 (NXP) |
 
 `v4` is a real but obscure variant (it shares the v1–v5 Mi Home plugin), but Xiaomi publishes no v4 device image — `/home/latest_version` returns no firmware for it in any region — and the shared plugin carries no product ID, so v4's ID can't be recovered from any available source and needs a report from a real device. `v8` is not a product — Xiaomi's registry lists it as an empty entry (no plugin, no firmware), a reserved/abandoned number between the last QN902x kettle (v7) and the first Telink Pro (v9). How the v1–v7 firmware was read, and the default AES key, are in [ota-decryption.md](ota-decryption.md).
 
@@ -57,10 +57,10 @@ Not yet tested on a real kettle by this project; the login was tested on a real 
 
 | Model ID | Product |
 |---|---|
-| [`yunmi.kettle.v19`](https://home.miot-spec.com/s/yunmi.kettle.v19) | 米家恒温电水壶 2 Pro (Mi Smart Kettle 2 Pro), China, 2022 |
-| `xiaomi.kettle.v20` | Xiaomi Smart Kettle 2 Pro, EU, 2024 |
-| `xiaomi.kettle.v21` | Xiaomi Smart Kettle 2 Pro, Taiwan, 2024 |
-| `xiaomi.kettle.ym3pro` | 米家恒温电水壶 3 Pro (Mijia kettle 3 Pro), China, 2025 |
+| [`yunmi.kettle.v19`](https://home.miot-spec.com/p/yunmi.kettle.v19) | 米家恒温电水壶 2 Pro (Mi Smart Kettle 2 Pro), China, 2022 — ESP32 |
+| `xiaomi.kettle.v20` | Xiaomi Smart Kettle 2 Pro, EU, 2024 — ESP32 |
+| `xiaomi.kettle.v21` | Xiaomi Smart Kettle 2 Pro, Taiwan, 2024 — ESP32 |
+| `xiaomi.kettle.ym3pro` | 米家恒温电水壶 3 Pro (Mijia kettle 3 Pro), China, 2025 — ESP32-class Wi-Fi SoC (unverified) |
 | `xiaomi.kettle.mek01`, `mek02`, `mek101`, `mek21` | Mijia / Xiaomi Smart Electric Hot Water Dispenser 5L (thermo pot), 2023–2026 |
 | `yunmi.kettle.r1`, `r2`, `r3`, `r5`, `r7` | Viomi instant hot water dispensers |
 | `morfun.kettle.mf809` | Morfun instant tea bar |
