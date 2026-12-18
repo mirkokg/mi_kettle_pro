@@ -86,7 +86,7 @@ Setup then asks how to get the kettle's token:
 |---|---|
 | **Sign in with Xiaomi account** | Sign in with the account the kettle is paired with in Xiaomi Home (captcha and email/SMS code supported). Pick the kettle; token and MAC are filled in. The password isn't stored. |
 | **Sign in with a QR code** | Scan the code with the Xiaomi Home app instead of typing the password. |
-| **Set up without Xiaomi account** | Home Assistant binds the kettle over Bluetooth and creates a new token. **The Xiaomi Home app then can't control the kettle** until it's added there again. |
+| **Set up without Xiaomi account** | Home Assistant binds the kettle over Bluetooth and creates a new token. **The Xiaomi Home app then can't control the kettle** until it's added there again. Mi Smart Kettle and Viomi kettles (v1–v7) keep the first token they get: this only works on a kettle that was never bound or was reset, and setting one up again needs the token from before (keep it: `config/.storage/core.config_entries`, field `device_token`). |
 | **Enter token and MAC manually** | For a token you already have, for example from [Xiaomi-cloud-tokens-extractor](https://github.com/PiotrMachowski/Xiaomi-cloud-tokens-extractor). |
 
 All entity IDs are built from the **device name**. Details and screenshots: [wiki, Installation](https://github.com/mirkokg/mi_kettle_pro/wiki/Installation).

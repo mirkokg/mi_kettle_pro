@@ -11,7 +11,7 @@ Beta: support for every Xiaomi Bluetooth kettle. The new models were tested agai
 - **Mi Smart Kettle and Viomi Smart Kettle** (`yunmi.kettle.v1`, `v2`, `v3`, `v5`, `v7`): legacy Mi login. Entities: keep-warm temperature, keep-warm time, keep-warm mode, "Do not boil again", "Extended warm up", status, temperature, fault, time kept warm. Based on [perseus177/ha-xiaomi-kettle-ble](https://github.com/perseus177/ha-xiaomi-kettle-ble) (tested on a real v1) and the v1–v7 Xiaomi Home plugins. `v4` and `v6` follow once their product ID is known.
 - **Card layout per model**, like the Xiaomi Home app: the Mi Smart Kettle Pro screen (v13–v16 without the waves, as in their app), the Mi Smart Kettle screen (v1–v5) and the Viomi Smart Kettle screen (v6/v7).
 - Bluetooth discovery recognises every supported model from the product ID in its advertisement.
-- Manual setup asks for the model. "Set up without Xiaomi account" also works for v1–v7 (they accept the first token they see).
+- Manual setup asks for the model. "Set up without Xiaomi account" also works for v1–v7 that were never bound or were reset: they keep the first token they get, so setting one up again needs the token from before.
 
 ### Changed
 - The card finds the kettle's entities itself, whatever the device is called; `prefix` is no longer needed. New options `entity`, `device_id` and `layout`.

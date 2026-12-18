@@ -177,7 +177,7 @@ The original Mi Smart Kettle (YM-K1501) and the Viomi Smart Kettle. Supported as
 
 Evidence: the readable Xiaomi Home plugins (one shared by v1–v5, one by v6–v7; both speak the same protocol and differ only in the screen), [drndos/mikettle](https://github.com/drndos/mikettle), which implements the login for v2, and [perseus177/ha-xiaomi-kettle-ble](https://github.com/perseus177/ha-xiaomi-kettle-ble), tested on a v1. The firmware update files are encrypted.
 
-The login stores the token: the first token a kettle sees is the one it accepts from then on. A kettle bound to Xiaomi Home only accepts that token; a reset kettle accepts a new one, which is how "Set up without Xiaomi account" binds it.
+The login stores the token: the first token a kettle sees is the one it accepts from then on. A kettle bound to Xiaomi Home only accepts that token; a reset kettle accepts a new one, which is how "Set up without Xiaomi account" binds it. The same applies after removing the kettle from Home Assistant: setting it up again needs the token from before (or a kettle reset); otherwise setup stops with "the kettle did not accept the token".
 
 - **Login:** legacy Mi auth on the `FE95` service. The app writes `90 CA 85 DE` to the auth-init characteristic, then exchanges RC4-encrypted values derived from the token, the reversed MAC address and the **product ID** (see the table above; drndos uses 275, which is v2's product ID). The token comes from the Xiaomi cloud. There is no ECDH binding.
 - **Data service** `01344736-0000-1000-8000-262837236156`:
