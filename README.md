@@ -1,20 +1,20 @@
 # Mi Kettle Pro - Home Assistant integration for remote control of the Xiaomi Mi Smart Kettle Pro
 ![Product](https://raw.githubusercontent.com/mirkokg/mi_kettle_pro/main/pictures/mi_kettle_pro.png)
 
-This project adds support for the Xiaomi Kettle Pro to Home Assistant. It establishes a direct local connection to your kettle, which allows you to control it from anywhere using Home Assistant. Currently, it is confirmed to work with the `yunmi.kettle.v9` and should support `v10` to `v16`. If your Kettle Pro is still your faithful companion today, please give it a try!
+This project adds Xiaomi's Bluetooth kettles to Home Assistant: the Mi Smart Kettle Pro and, since 0.9.0-beta.1, the older Mi Smart Kettle and Viomi Smart Kettle. It connects directly to the kettle over Bluetooth, with no cloud. If your kettle is still your faithful companion today, please give it a try!
 
 ## Functionality
 - Monitor water temperature, kettle status and faults (live BLE notifications)
-- Edit the five keep-warm presets (temperature and duration) and pick the active one
-- Toggle the Mi Home keep-warm options (keep warm after boiling, remember after lifting)
+- Mi Smart Kettle Pro: edit the five keep-warm presets (temperature and duration) and pick the active one; toggle keep warm after boiling and remember after lifting
+- Mi Smart Kettle / Viomi Smart Kettle: keep-warm temperature, time and mode, "Do not boil again", "Extended warm up"
 - Events for automations: heating started/finished, connection changes, faults ([doc/events.md](doc/events.md))
-- Dashboard card styled after the Xiaomi Home app
+- Dashboard card styled after the Xiaomi Home app, with the screen of your kettle model
 
-The stock firmware has no BLE command to start heating. Boiling is started with the kettle's button.
+None of these kettles has a Bluetooth command to start heating. Boiling is started with the kettle's button.
 
 ## Supported Models
 
-"Mi Smart Kettle Pro" was sold with two different electronics. Only the first generation works with this integration. Both look the same and carry the same name, so check the **model ID**.
+Xiaomi sold three generations of Bluetooth kettles, each with its own protocol. All three are supported; two of them as **beta** since 0.9.0-beta.1. The kettles of one family look the same, so check the **model ID**.
 
 | Protocol | Model IDs | Product | Works |
 |---|---|---|---|
@@ -22,18 +22,22 @@ The stock firmware has no BLE command to start heating. Boiling is started with 
 | | `yunmi.kettle.v9` | Mi Smart Kettle Pro, China | **Yes**: same firmware family and identical Mi Home plugin |
 | | `yunmi.kettle.v10` | Mi Smart Kettle Pro, Hong Kong | **Yes**: same firmware (4.1.0_0003) and identical Mi Home plugin |
 | | `yunmi.kettle.v11` | Mi Smart Kettle Pro, Korea | **Yes**: same firmware (4.1.0_0003) and identical Mi Home plugin |
-| **Bluetooth, Standard Auth + MIoT spec** | `yunmi.kettle.v13`, `v14`, `v15`, `v16` | Mi Smart Kettle Pro, 2022 and later (Telink 8251 chip) | **No**, but closest to support: same login, different data channel |
-| **Bluetooth, legacy Mi login** | `yunmi.kettle.v1` to `v7` | Mi Smart Kettle (not Pro), Viomi Smart Kettle | **No** (see [drndos/mikettle](https://github.com/drndos/mikettle)) |
-| **Wi-Fi (miIO / MIoT spec)** | `yunmi.kettle.v19`, `xiaomi.kettle.v20`, `v21` | Mi / Xiaomi Smart Kettle 2 Pro | **No** |
+| **Bluetooth, Standard Auth + MIoT spec** | `yunmi.kettle.v13`, `v14`, `v15`, `v16` | Mi Smart Kettle Pro, 2022 and later (Telink 8251 chip) | **Beta** (0.9.0-beta.1): not tested on a real kettle yet |
+| **Bluetooth, legacy Mi login** | `yunmi.kettle.v1`, `v2`, `v3`, `v5`, `v7` | Mi Smart Kettle (not Pro, YM-K1501), Viomi Smart Kettle | **Beta** (0.9.0-beta.1): not tested on a real kettle yet |
+| | `yunmi.kettle.v4`, `v6` | Mi Smart Kettle, Viomi Smart Kettle | **Not yet**: product ID unknown, please open an issue if you have one |
+| **Wi-Fi (miIO / MIoT spec)** | `yunmi.kettle.v19`, `xiaomi.kettle.v20`, `v21` | Mi / Xiaomi Smart Kettle 2 Pro | **No**: use [hass-xiaomi-miot](https://github.com/al-one/hass-xiaomi-miot) |
 | | `xiaomi.kettle.ym3pro` | Mijia kettle 3 Pro | **No** |
 | | `xiaomi.kettle.mek*`, `yunmi.kettle.r*`, other brands | hot water dispensers, tea bars | **No** |
+
+**Beta models:** the protocols come from the Xiaomi Home app plugins and from projects that tested them on a real kettle ([kasiom/hass-yunmi-kettle-ble](https://github.com/kasiom/hass-yunmi-kettle-ble) and [opravdin/hass-yunmi-kettle-ble](https://github.com/opravdin/hass-yunmi-kettle-ble) on a v14, [perseus177/ha-xiaomi-kettle-ble](https://github.com/perseus177/ha-xiaomi-kettle-ble) on a v1). This integration was tested against simulated kettles only. If you have one of these kettles, please try the beta and [report](https://github.com/mirkokg/mi_kettle_pro/issues) what works and what doesn't, with the debug log.
 
 Markets: v9 is sold in China, v10 in Hong Kong, v11 in Korea and v12 globally outside China (its firmware is on the Europe, Russia, US, Singapore, India and Taiwan servers). All four have the same firmware version 4.1.0 (v9 `4.1.0_0024`, the others `4.1.0_0003`). Markets, servers and the latest firmware of every model: [doc/models.md](doc/models.md#markets-servers-and-latest-firmware).
 
 How to find the model ID:
 - Setup with **Sign in with Xiaomi account** shows the model of every kettle on the account, and only offers the supported ones.
-- Over Bluetooth, supported kettles advertise as `MiKetv9`, `MiKetv10`, `MiKetv11` or `MiKetv12`. The 2022 kettles advertise as `MiKetv13`. You can see the name in Home Assistant under **Settings > Devices & services > Bluetooth > Advertisement monitor**, or in any Bluetooth scanner app.
-- The firmware version in the Xiaomi Home app: supported kettles have `4.1.0_…`, the 2022 kettles `2.1.0_…`.
+- Home Assistant's Bluetooth discovery recognises the model from the product ID the kettle advertises.
+- Over Bluetooth, Pro gen 1 kettles advertise as `MiKetv9`, `MiKetv10`, `MiKetv11` or `MiKetv12`; all 2022 kettles (v13–v16) advertise as `MiKetv13`. You can see the name in Home Assistant under **Settings > Devices & services > Bluetooth > Advertisement monitor**, or in any Bluetooth scanner app.
+- The firmware version in the Xiaomi Home app: v9–v12 have `4.1.0_…`, v13–v16 `2.1.0_…`.
 
 How this was checked: every kettle in Xiaomi's MIoT spec registry and the Xiaomi Home app was listed, and the Mi Home plugin and latest firmware of each Bluetooth model were downloaded from Xiaomi's servers and compared. v9 to v12 use byte-identical plugin code, and the firmware of all four contains the `AA01`–`AA05` service and Xiaomi Standard Auth. The v13 and v14 firmware has Standard Auth but no `AA0x` service.
 
@@ -88,7 +92,13 @@ Setup then asks how to get the kettle's token:
 All entity IDs are built from the **device name**. Details and screenshots: [wiki, Installation](https://github.com/mirkokg/mi_kettle_pro/wiki/Installation).
 
 ## Dashboard card
-The integration includes a dashboard card styled after the Xiaomi Home app. It shows the current temperature and status, and lets you pick one of the five keep-warm presets and change its temperature and duration. The background color follows the water temperature, and dark mode follows your Home Assistant theme.
+The integration includes a dashboard card styled after the Xiaomi Home app. It shows the screen the Xiaomi Home app uses for your kettle model:
+
+- **Mi Smart Kettle Pro** (v9–v16): current temperature and status, the five keep-warm presets with temperature and duration.
+- **Mi Smart Kettle** (v1–v5): coloured header with the temperature, keep-warm time, water temperature with preset buttons, keep-warm mode and "Extended warm up".
+- **Viomi Smart Kettle** (v6/v7): white screen with the coloured temperature, drink modes (coffee, white tea, baby rice flour, milk powder), keep-warm time and water temperature pickers, and the shortcut settings.
+
+The colors follow the water temperature, and dark mode follows your Home Assistant theme.
 
 ![Mi Kettle Pro card](https://raw.githubusercontent.com/mirkokg/mi_kettle_pro/main/pictures/card.png)
 
@@ -102,24 +112,26 @@ The card is installed and registered together with the integration, so there are
 
 ```yaml
 type: custom:mi-kettle-pro-card
-prefix: mi_smart_kettle_pro
 ```
 
-`prefix` must match your entity IDs. To find it, open **Developer Tools > States** and look for the entity ending in `_current_temperature`. The prefix is the part between `sensor.` and `_current_temperature`. For example, for `sensor.kitchen_mi_kettle_pro_current_temperature` use:
+The card finds the kettle's entities by itself, whatever the device is called, and picks the layout from the kettle model. With more than one kettle, choose which one with `entity` (any of its entities):
 
 ```yaml
 type: custom:mi-kettle-pro-card
-prefix: kitchen_mi_kettle_pro
+entity: sensor.kitchen_kettle_status
 ```
 
 | Option | Required | Default | Description |
 |--------|----------|---------|-------------|
-| `prefix` | no | `mi_smart_kettle_pro` | Common part of your kettle's entity IDs |
-| `name` | no | `Mi Smart Kettle Pro` | Title shown on the card |
+| `entity` | no | first kettle | Any entity of the kettle to show |
+| `device_id` | no | | The kettle's device ID, instead of `entity` |
+| `layout` | no | from the model | Force a layout: `pro`, `classic` (v1–v5) or `viomi` (v6/v7) |
+| `name` | no | device name | Title shown on the card |
+| `prefix` | no | | Older option: common part of the entity IDs, used to pick the kettle |
 
 **Card problems**
 - **`Custom element doesn't exist`, or an old version of the card:** restart Home Assistant, then hard-refresh the browser (Ctrl+Shift+R, or Cmd+Shift+R on Mac).
-- **`Not connected` while the kettle works in Home Assistant:** check that `prefix` matches your entity IDs.
+- **`Not connected` while the kettle works in Home Assistant:** check that `entity` (or `prefix`) points at this kettle.
 
 ## Entities
 | Name | Type | Description |
@@ -133,7 +145,11 @@ prefix: kitchen_mi_kettle_pro
 | Preset N keep-warm time | number | keep-warm duration of preset N, 1–12 h |
 | Automatic heat preservation after boiling | switch | keep warm automatically after a boil (Mi Home option) |
 | Remember keep warm temperature after lifting kettle | switch | resume keep-warm when the kettle is put back (Mi Home option) |
-| Re-boil before keep warm | switch | write-only setting; the firmware does not report it back |
+| Re-boil before keep warm | switch | v9–v12 only; write-only setting, the firmware does not report it back |
+| Keep-warm temperature | number | v1–v7: keep-warm temperature, 40–90 °C |
+| Keep-warm time | number | v1–v7: how long to keep warm, 1–12 h |
+| Keep-warm mode | select | v1–v7: `boil_then_cool` (boil, then cool down to the temperature) or `heat_up` (warm up without boiling) |
+| Do not boil again | switch | v1–v7 |
 | Heating cycle | event | `heating_started`, `boil_finished`, `target_reached`, `stopped`; attributes `temperature`, `peak_temperature` (end events) |
 | Connection | event | `connected`, `disconnected` |
 | Fault event | event | `fault`, `fault_cleared`; attributes `error`, `raw_code`, `temperature` |
@@ -176,6 +192,8 @@ automation:
 - **[custom-components/ble_monitor](https://github.com/custom-components/ble_monitor)**
 - **[anna-oake/xiaomi-kettle](https://github.com/anna-oake/xiaomi-kettle)**
 - **[drndos/mikettle](https://github.com/drndos/mikettle)**
+- **[perseus177/ha-xiaomi-kettle-ble](https://github.com/perseus177/ha-xiaomi-kettle-ble)**: Mi Smart Kettle (v1–v7) login, tested on a real v1
+- **[opravdin/hass-yunmi-kettle-ble](https://github.com/opravdin/hass-yunmi-kettle-ble)** and **[kasiom/hass-yunmi-kettle-ble](https://github.com/kasiom/hass-yunmi-kettle-ble)**: Mi Smart Kettle Pro 2022 (v13–v16) protocol, captured from and tested on a real v14
 - **[AlexxIT/go2rtc](https://github.com/AlexxIT/go2rtc)** and **[homebridge-xiaomi-camera](https://github.com/mirkokg/homebridge-xiaomi-camera)**: Xiaomi account login
 - **[Tasmota MI32 bind key tool](https://github.com/tasmota/docs/blob/master/docs/extra_javascript/mi32/bindkey.js)**: Bluetooth binding sequence
 

@@ -11,6 +11,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from .const import DOMAIN
 from .coordinator import MiKettleProCoordinator
 from .entity import MiKettleProEntity
+from .kettle_base import CAP_MEMORY, CAP_NO_REBOIL, CAP_REBOIL, CAP_WARM_AFTER_BOIL
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -21,11 +22,17 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     coordinator: MiKettleProCoordinator = hass.data[DOMAIN][entry.entry_id]
-    async_add_entities([
-        MiKettleProWarmAfterBoilSwitch(coordinator),
-        MiKettleProMemorySwitch(coordinator),
-        MiKettleProReboilSwitch(coordinator),
-    ])
+    caps = coordinator.capabilities
+    entities: list[SwitchEntity] = []
+    if CAP_WARM_AFTER_BOIL in caps:
+        entities.append(MiKettleProWarmAfterBoilSwitch(coordinator))
+    if CAP_MEMORY in caps:
+        entities.append(MiKettleProMemorySwitch(coordinator))
+    if CAP_REBOIL in caps:
+        entities.append(MiKettleProReboilSwitch(coordinator))
+    if CAP_NO_REBOIL in caps:
+        entities.append(MiKettleNoReboilSwitch(coordinator))
+    async_add_entities(entities)
 
 
 class MiKettleProWarmAfterBoilSwitch(MiKettleProEntity, SwitchEntity):
@@ -43,9 +50,10 @@ class MiKettleProWarmAfterBoilSwitch(MiKettleProEntity, SwitchEntity):
 
     @property
     def is_on(self) -> bool | None:
-        if not self.coordinator.status:
+        status = self.coordinator.status
+        if not status or status.warm_mode is None:
             return None
-        return bool(self.coordinator.status.warm_mode)
+        return bool(status.warm_mode)
 
     async def async_turn_on(self, **kwargs):
         await self.coordinator.device.set_warm_mode(1)
@@ -102,3 +110,24 @@ class MiKettleProReboilSwitch(MiKettleProEntity, SwitchEntity):
     async def async_turn_off(self, **kwargs):
         await self.coordinator.device.set_reboil(False)
         self.async_write_ha_state()
+
+
+class MiKettleNoReboilSwitch(MiKettleProEntity, SwitchEntity):
+    """v1-v7 "Do not boil again" (AA05, reported in AA02 byte 9)."""
+
+    _attr_translation_key = "no_reboil"
+    _attr_icon = "mdi:kettle-off-outline"
+
+    @property
+    def unique_id(self):
+        return f"{self._mac}_no_reboil"
+
+    @property
+    def is_on(self) -> bool | None:
+        return self.coordinator.status.no_reboil if self.coordinator.status else None
+
+    async def async_turn_on(self, **kwargs):
+        await self.coordinator.device.set_no_reboil(True)
+
+    async def async_turn_off(self, **kwargs):
+        await self.coordinator.device.set_no_reboil(False)

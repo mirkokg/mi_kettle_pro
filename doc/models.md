@@ -24,9 +24,9 @@ No decompiled Xiaomi code is included here: this page describes the protocols.
 | `yunmi.kettle.v10` | Mi Smart Kettle Pro, Hong Kong, 2020 | **Yes** (same firmware and plugin code) |
 | `yunmi.kettle.v11` | Mi Smart Kettle Pro, Korea, 2020 | **Yes** (same firmware and plugin code) |
 
-### 2. Bluetooth, Standard Auth + MIoT spec over Bluetooth: [Pro gen 2](#pro-gen-2-v13v16): not supported yet
+### 2. Bluetooth, Standard Auth + MIoT spec over Bluetooth: [Pro gen 2](#pro-gen-2-v13v16): **beta** (since 0.9.0-beta.1)
 
-Same login as category 1, so these are the closest to being supported.
+Same login as category 1. Supported since 0.9.0-beta.1, not yet tested on a real kettle by this project; the protocol was tested on a real v14 by [opravdin/hass-yunmi-kettle-ble](https://github.com/opravdin/hass-yunmi-kettle-ble) and [kasiom/hass-yunmi-kettle-ble](https://github.com/kasiom/hass-yunmi-kettle-ble).
 
 | Model ID | Product |
 |---|---|
@@ -35,7 +35,9 @@ Same login as category 1, so these are the closest to being supported.
 | `yunmi.kettle.v15` | Mi Smart Kettle Pro, Korea, Telink 8251, 2023 |
 | `yunmi.kettle.v16` | Mi Smart Kettle Pro, Hong Kong, Telink 8251, 2022 |
 
-### 3. Bluetooth, legacy Mi login + `AA0x` service: [Kettle gen 0](#kettle-gen-0-v1v7): not supported
+### 3. Bluetooth, legacy Mi login + `AA0x` service: [Kettle gen 0](#kettle-gen-0-v1v7): **beta** for v1, v2, v3, v5, v7 (since 0.9.0-beta.1)
+
+Not yet tested on a real kettle by this project; the login was tested on a real v1 by [perseus177/ha-xiaomi-kettle-ble](https://github.com/perseus177/ha-xiaomi-kettle-ble). v4 and v6 can't be added yet: the login needs the product ID, and theirs isn't known. If you have one, please open an issue with its Bluetooth advertisement.
 
 | Model ID | Product |
 |---|---|
@@ -171,49 +173,57 @@ Evidence: the Xiaomi Home plugins of v9, v10, v11 and v12 have byte-identical co
 
 ## Kettle gen 0 (v1–v7)
 
-The original Mi Smart Kettle (YM-K1501) and the Viomi Smart Kettle. Not supported: they use Xiaomi's **older login**. The data service has the same UUID and characteristic names as Pro gen 1, but different contents.
+The original Mi Smart Kettle (YM-K1501) and the Viomi Smart Kettle. Supported as beta since 0.9.0-beta.1 (v1, v2, v3, v5, v7). They use Xiaomi's **older login**. The data service has the same UUID and characteristic names as Pro gen 1, but different contents.
 
-Evidence: the readable Xiaomi Home plugins (one shared by v1–v5, one by v6–v7), and [drndos/mikettle](https://github.com/drndos/mikettle), which implements the login for v2. The firmware update files are encrypted.
+Evidence: the readable Xiaomi Home plugins (one shared by v1–v5, one by v6–v7; both speak the same protocol and differ only in the screen), [drndos/mikettle](https://github.com/drndos/mikettle), which implements the login for v2, and [perseus177/ha-xiaomi-kettle-ble](https://github.com/perseus177/ha-xiaomi-kettle-ble), tested on a v1. The firmware update files are encrypted.
+
+The login stores the token: the first token a kettle sees is the one it accepts from then on. A kettle bound to Xiaomi Home only accepts that token; a reset kettle accepts a new one, which is how "Set up without Xiaomi account" binds it.
 
 - **Login:** legacy Mi auth on the `FE95` service. The app writes `90 CA 85 DE` to the auth-init characteristic, then exchanges RC4-encrypted values derived from the token, the reversed MAC address and the **product ID** (see the table above; drndos uses 275, which is v2's product ID). The token comes from the Xiaomi cloud. There is no ECDH binding.
 - **Data service** `01344736-0000-1000-8000-262837236156`:
 
 | Characteristic | Access | Content |
 |---|---|---|
-| `AA01` | write | `[warm mode, temperature °C]` to set the keep-warm mode and temperature; `[0x03, 0/1]` to switch "keep warm after lifting" |
+| `AA01` | write | `[keep-warm type, temperature °C]` to set the keep-warm mode and temperature; `[0x03, 0/1]` to switch "Extended warm up" (keep warm after lifting) |
 | `AA02` | notify | 12-byte status, see below |
 | `AA04` | write | `[keep-warm time in half-hours]` (1 byte) |
-| `AA05` | write | `[1 = don't reboil, 0 = reboil]` |
+| `AA05` | write | `[1 = do not boil again, 0 = off]` |
 
-`AA02` status (both plugins read the same bytes; value names from drndos/mikettle):
+The app never reads `AA01`, `AA04` or `AA05`: every setting comes back in the `AA02` status. Writes are with response. Ranges in the app: keep-warm temperature 40–90 °C (v1–v5 in 5° steps, v6/v7 in 1° steps), keep-warm time 1–12 h (v6/v7 from 0.5 h).
+
+`AA02` status (both plugins read the same bytes):
 
 | Byte | Meaning |
 |---|---|
-| 0 | status (0 idle, 1 heating, 2 cooling, 3 keeping warm) |
-| 1 | mode: 1 boil, 3 keep warm, 255 none |
-| 2 | heating done |
-| 3 | error (0 = none) |
+| 0 | status (0 idle, 1 heating, 2 cooling down, 3 keeping warm; v6/v7 also 5 keeping warm) |
+| 1 | last button (1 boil, 2 keep warm, 255 none); not used by the apps |
+| 2 | target reached (with status 2 the app shows keeping warm instead of cooling) |
+| 3 | error: 1 heating error, 2 sensor error, 4 boil dry |
 | 4 | keep-warm temperature °C |
 | 5 | current temperature °C |
-| 6 | keep-warm type: 0 heat up to the temperature, 1 boil then cool down |
+| 6 | keep-warm type: 0 boil, then cool down to the temperature; 1 warm up to it without boiling |
 | 7–8 | keep-warm time elapsed, minutes, little endian |
-| 9 | "don't reboil" flag |
+| 9 | "do not boil again" flag |
 | 10 | keep-warm time setting, half-hours |
-| 11 | keep warm after lifting (memory) |
+| 11 | "Extended warm up" (keep warm after lifting) |
 
 - **OTA:** Xiaomi/NXP-style OTA service `FEE8`, characteristics `003784CF-F7E3-55B4-6C4C-9FD140100A16` and `013784CF-…`.
-- **What support would need:** the legacy login (as in drndos/mikettle) with the product ID per model, a 12-byte status parser, and different write formats. No presets: one keep-warm temperature and duration.
+- **In this integration:** `kettle_legacy.py`. No presets: one keep-warm temperature and duration. There is no command to start heating.
 
 ---
 
 ## Pro gen 2 (v13–v16)
 
-Same name and look as Pro gen 1, new electronics (Telink TLSR8251, 2022 and later). Not supported: the kettle has **no `AA0x` data service**; everything goes through MIoT spec properties.
+Same name and look as Pro gen 1, new electronics (Telink TLSR8251, 2022 and later). Supported as beta since 0.9.0-beta.1 (`kettle_spec.py`). The kettle has **no `AA0x` data service**; everything goes through MIoT spec properties.
 
 Evidence: v13 (2.1.0_0030) and v14 (2.1.0_0029) firmware: Standard Auth labels and P-256 constants present, no `AA01`–`AA05` characteristic table, spec property handling, advertised name `MiKetv13` in both. The released MIoT specs of v13–v16. The plugins are encrypted.
 
 - **Login:** Xiaomi **Standard Auth**, like Pro gen 1 (the firmware has `mible-setup-info`, `mible-login-info` and the P-256 constants). This integration's login and binding code should work unchanged.
-- **Transport for properties:** Xiaomi "BLE spec v2", taken from the Xiaomi Home app (Android). Not yet tried on a v13–v16 kettle.
+- **Transport for properties:** Xiaomi "BLE spec v2", taken from the Xiaomi Home app (Android) and matching what [opravdin/hass-yunmi-kettle-ble](https://github.com/opravdin/hass-yunmi-kettle-ble) captured from a real v14. What the real kettle adds:
+  - Before the login the app writes `A4` to `0x0010`; the kettle then sends `00 00 04 <n> …` frames on `0x0019` that the app echoes back as `00 00 05 <n> …`. Without this the kettle doesn't send its full state.
+  - After that, the kettle's login replies come as single frames `00 00 02 0D <random>` and `00 00 02 0C <signature>`, acknowledged with `00 00 03 00`, instead of the parcel transfer.
+  - Short replies and change notifications also come as single frames `00 00 02 00 <seq u16> <ciphertext>` on `0x001B`, acknowledged with `00 00 03 00`.
+  - Through an ESPHome proxy a large get response doesn't arrive, so the properties are read one per request.
   - **Characteristics** on the `FE95` service: `0x001A` for writes (write without response) and `0x001B` for notifications. The app treats a device as spec-capable when both exist after login, then enables notifications on `0x001B` and `0x001A`. Responses can arrive on either.
   - **Encryption:** the 64-byte session key from the Standard Auth login (HKDF `mible-login-info`), the same one this integration already derives:
 
@@ -245,17 +255,17 @@ Evidence: v13 (2.1.0_0030) and v14 (2.1.0_0029) firmware: Standard Auth labels a
 |---|---|---|---|---|
 | 2.1 | system-status | uint8 | read, notify | 0 standby, 1 heating, 2 boil and keep warm, 3 heat to set temperature and keep warm, 4 cooling, 5 abnormal |
 | 2.2 | err-state | uint8 | read, notify | 1 heating failure, 2 temperature sensor failure, 4 dry boil |
-| 3.1 | insulation-mode | uint8 | read, notify, write | 0 keep warm after boiling, 1 keep warm without boiling |
-| 3.2 | insulation-switch | bool | read, notify, write | keep warm on/off |
-| 3.3 | insulation-gear | uint8 | read, notify | active preset 0–4 |
+| 3.1 | insulation-mode | uint8 | read, notify, write | spec: 0 keep warm after boiling, 1 without boiling. The app uses it as the switch "Automatic heat preservation after boiling" (1 = on) |
+| 3.2 | insulation-switch | bool | read, notify, write | spec: keep warm on/off. The app uses it as "Remember keep warm temperature after lifting kettle" |
+| 3.3 | insulation-gear | uint8 | read, notify (writable in practice) | active preset 0–4 |
 | 3.5 | keep-warn-time | uint16 | read, notify | seconds, 0–43200 |
 | 3.6 | water-temp | uint8 | read, notify | °C |
 | 5.1–5.5 | level-one … level-five | uint8 | read, notify, write | preset temperatures °C |
-| 5.6–5.10 | duration-one … duration-five | v13: uint8 1–24; v14–v16: uint16 minutes 30–720 | read, notify, write | preset durations |
+| 5.6–5.10 | duration-one … duration-five | uint8 1–24 (half-hours) on all four models | read, notify, write | preset durations. The v14–v16 spec says uint16 minutes, but the app writes half-hours for every model and a real v14 reports a byte |
 
-The functions are the same as Pro gen 1 (five presets, keep-warm modes, status, errors), so the Home Assistant entities could stay the same: only the transport layer would change.
+How the app shows the status: 1 and 2 as heating (boiling from 98 °C), 3 as keeping warm (with the time from 3.5), 4 as cooling down. There is no action and no writable property that starts heating.
 
-- **What support would need:** after the existing login, the spec transport above (one more channel on `0x001A`/`0x001B` with AES-CCM, the parcel framing this integration already has for the login, and the spec frame encoding), mapping of the properties to the existing entities, and the per-model duration format. Discovery name `MiKetv13`, product IDs 6153, 6735, 6736, 6737.
+- **In this integration:** the same entities as Pro gen 1, without the reboil switch. Discovery name `MiKetv13` (all four models), product IDs 6153, 6735, 6736, 6737.
 
 ---
 
@@ -288,7 +298,5 @@ All Wi-Fi, all MIoT spec (or miIO) devices; listed for completeness:
 ## Adding support for another model
 
 1. Confirm the family with the table above (model ID, Bluetooth name, firmware version).
-2. **Pro gen 2:** reuse the Standard Auth login and binding (`mi_kettle_pro_ble.py`, `register.py`); add the spec transport and map the properties in the table to the existing entities.
-3. **Kettle gen 0:** add the legacy login (product ID per model) and the 12-byte status / write formats; simpler settings (one keep-warm temperature and duration, no presets).
-4. Add the model to `SUPPORTED_MODELS` in `cloud.py` and its advertised name to `KETTLE_NAMES` in `config_flow.py` and the `bluetooth` matchers in `manifest.json`.
-5. Test with a real kettle and add it to the README.
+2. Add the model to `models.py` with its family and product ID (and its Bluetooth name, if it has its own). The family decides the driver: `mi_kettle_pro_ble.py` (Pro gen 1), `kettle_spec.py` (Pro gen 2) or `kettle_legacy.py` (Kettle gen 0).
+3. Test with a real kettle and add it to the README.

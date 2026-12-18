@@ -20,6 +20,8 @@ from .const import (
 )
 from .coordinator import MiKettleProCoordinator
 from .entity import MiKettleProEntity
+from .kettle_base import CAP_KEEP_WARM_HOURS, CAP_KEEP_WARM_TEMP, CAP_PRESETS
+from .kettle_legacy import KEEP_WARM_HOURS_MAX, KEEP_WARM_HOURS_MIN, KEEP_WARM_TEMP_MAX, KEEP_WARM_TEMP_MIN
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -30,10 +32,16 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     coordinator: MiKettleProCoordinator = hass.data[DOMAIN][entry.entry_id]
+    caps = coordinator.capabilities
     entities: list[NumberEntity] = []
-    for i in range(PRESET_COUNT):
-        entities.append(MiKettleProPresetTemperature(coordinator, i))
-        entities.append(MiKettleProPresetDuration(coordinator, i))
+    if CAP_PRESETS in caps:
+        for i in range(PRESET_COUNT):
+            entities.append(MiKettleProPresetTemperature(coordinator, i))
+            entities.append(MiKettleProPresetDuration(coordinator, i))
+    if CAP_KEEP_WARM_TEMP in caps:
+        entities.append(MiKettleKeepWarmTemperature(coordinator))
+    if CAP_KEEP_WARM_HOURS in caps:
+        entities.append(MiKettleKeepWarmHours(coordinator))
     async_add_entities(entities)
 
 
@@ -102,4 +110,55 @@ class MiKettleProPresetDuration(_PresetNumber):
 
     async def async_set_native_value(self, value: float) -> None:
         await self.coordinator.device.set_preset(self._index, hours=float(value))
+        self.async_write_ha_state()
+
+
+class MiKettleKeepWarmTemperature(MiKettleProEntity, NumberEntity):
+    """Keep-warm temperature (v1-v7, AA01 byte 1)."""
+
+    _attr_translation_key = "keep_warm_temperature"
+    _attr_device_class = NumberDeviceClass.TEMPERATURE
+    _attr_native_unit_of_measurement = UnitOfTemperature.CELSIUS
+    _attr_native_min_value = KEEP_WARM_TEMP_MIN
+    _attr_native_max_value = KEEP_WARM_TEMP_MAX
+    _attr_native_step = 1   # v1-v5 app uses 5° steps, v6/v7 1°; the kettle takes both
+    _attr_mode = NumberMode.SLIDER
+    _attr_icon = "mdi:thermometer"
+
+    @property
+    def unique_id(self):
+        return f"{self._mac}_keep_warm_temperature"
+
+    @property
+    def native_value(self):
+        status = self.coordinator.status
+        return status.target_temperature if status else None
+
+    async def async_set_native_value(self, value: float) -> None:
+        await self.coordinator.device.set_keep_warm(temperature=int(value))
+        self.async_write_ha_state()
+
+
+class MiKettleKeepWarmHours(MiKettleProEntity, NumberEntity):
+    """How long to keep warm (v1-v7, AA04, half-hour steps)."""
+
+    _attr_translation_key = "keep_warm_hours"
+    _attr_native_unit_of_measurement = UnitOfTime.HOURS
+    _attr_native_min_value = KEEP_WARM_HOURS_MIN
+    _attr_native_max_value = KEEP_WARM_HOURS_MAX
+    _attr_native_step = 0.5
+    _attr_mode = NumberMode.BOX
+    _attr_icon = "mdi:timer"
+
+    @property
+    def unique_id(self):
+        return f"{self._mac}_keep_warm_hours"
+
+    @property
+    def native_value(self):
+        status = self.coordinator.status
+        return status.keep_warm_hours if status else None
+
+    async def async_set_native_value(self, value: float) -> None:
+        await self.coordinator.device.set_keep_warm_hours(float(value))
         self.async_write_ha_state()

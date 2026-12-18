@@ -2,6 +2,24 @@
 
 Notable changes to this integration. Full notes for each version are on the [releases page](https://github.com/mirkokg/mi_kettle_pro/releases).
 
+## [0.9.0-beta.1] - 2026-12-18
+
+Beta: support for every Xiaomi Bluetooth kettle. The new models were tested against simulated kettles only, not yet on real ones. If you have one, please try it and [report](https://github.com/mirkokg/mi_kettle_pro/issues) what works, with the debug log. The Mi Smart Kettle Pro v9–v12 works as before.
+
+### Added
+- **Mi Smart Kettle Pro 2022** (`yunmi.kettle.v13`, `v14`, `v15`, `v16`): MIoT spec properties over Bluetooth after the same Standard Auth login. Same entities as v9–v12 except the reboil switch. Based on [opravdin/hass-yunmi-kettle-ble](https://github.com/opravdin/hass-yunmi-kettle-ble) and [kasiom/hass-yunmi-kettle-ble](https://github.com/kasiom/hass-yunmi-kettle-ble) (tested on a real v14) and the v13–v16 Xiaomi Home plugin.
+- **Mi Smart Kettle and Viomi Smart Kettle** (`yunmi.kettle.v1`, `v2`, `v3`, `v5`, `v7`): legacy Mi login. Entities: keep-warm temperature, keep-warm time, keep-warm mode, "Do not boil again", "Extended warm up", status, temperature, fault, time kept warm. Based on [perseus177/ha-xiaomi-kettle-ble](https://github.com/perseus177/ha-xiaomi-kettle-ble) (tested on a real v1) and the v1–v7 Xiaomi Home plugins. `v4` and `v6` follow once their product ID is known.
+- **Card layout per model**, like the Xiaomi Home app: the Mi Smart Kettle Pro screen (v13–v16 without the waves, as in their app), the Mi Smart Kettle screen (v1–v5) and the Viomi Smart Kettle screen (v6/v7).
+- Bluetooth discovery recognises every supported model from the product ID in its advertisement.
+- Manual setup asks for the model. "Set up without Xiaomi account" also works for v1–v7 (they accept the first token they see).
+
+### Changed
+- The card finds the kettle's entities itself, whatever the device is called; `prefix` is no longer needed. New options `entity`, `device_id` and `layout`.
+- The device page shows the model ID.
+
+### Fixed
+- The card showed "Not connected" when the entity IDs didn't start with the default prefix.
+
 ## [0.8.1] - 2026-12-18
 
 ### Fixed

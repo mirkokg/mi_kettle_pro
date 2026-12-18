@@ -2,7 +2,7 @@
   "config": {
     "step": {
       "user": {
-        "title": "Add Mi Smart Kettle Pro",
+        "title": "Add Xiaomi kettle",
         "description": "{found}The integration needs the kettle's token. Get it from your Xiaomi account, create a new one over Bluetooth, or enter it yourself.",
         "menu_options": {
           "cloud": "Sign in with Xiaomi account",
@@ -93,8 +93,8 @@
       "no_kettles": "No Mi Smart Kettle on this account. Check that you signed in with the account the kettle is paired with in Xiaomi Home.",
       "no_kettles_nearby": "Home Assistant doesn't hear any Mi Smart Kettle that isn't added yet. Put the kettle on its base, check your Bluetooth adapter or proxy, and try again.",
       "already_in_progress": "Setup for this kettle is already in progress.",
-      "unsupported_kettles": "The account only has kettles this integration can't control: {models}. Supported are yunmi.kettle.v9, v10, v11 and v12 (Mi Smart Kettle Pro with the older chip). See the README for why.",
-      "not_supported": "This kettle model isn't supported. Supported are yunmi.kettle.v9, v10, v11 and v12."
+      "unsupported_kettles": "The account only has devices this integration can't control: {models}. It supports Xiaomi's Bluetooth kettles yunmi.kettle.v1, v2, v3, v5, v7 and v9 to v16; Wi-Fi kettles such as the Kettle 2 Pro need a Wi-Fi integration. See the README.",
+      "not_supported": "This device isn't a supported kettle. Supported are the Bluetooth kettles yunmi.kettle.v1, v2, v3, v5, v7 and v9 to v16."
     },
     "flow_title": "{name}",
     "progress": {
@@ -156,11 +156,24 @@
       },
       "preset_duration": {
         "name": "Preset {preset} keep-warm time"
+      },
+      "keep_warm_temperature": {
+        "name": "Keep-warm temperature"
+      },
+      "keep_warm_hours": {
+        "name": "Keep-warm time"
       }
     },
     "select": {
       "active_preset": {
         "name": "Active preset"
+      },
+      "keep_warm_type": {
+        "name": "Keep-warm mode",
+        "state": {
+          "boil_then_cool": "Cool down to the set temperature",
+          "heat_up": "Warm up to the set temperature"
+        }
       }
     },
     "switch": {
@@ -172,6 +185,9 @@
       },
       "reboil": {
         "name": "Re-boil before keep warm"
+      },
+      "no_reboil": {
+        "name": "Do not boil again"
       }
     },
     "event": {
