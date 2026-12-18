@@ -24,9 +24,9 @@ No decompiled Xiaomi code is included here: this page describes the protocols.
 | `yunmi.kettle.v10` | Mi Smart Kettle Pro, Hong Kong, 2020 | **Yes** (same firmware and plugin code) |
 | `yunmi.kettle.v11` | Mi Smart Kettle Pro, Korea, 2020 | **Yes** (same firmware and plugin code) |
 
-### 2. Bluetooth, Standard Auth + MIoT spec over Bluetooth: [Pro gen 2](#pro-gen-2-v13v16): **beta** (since 0.9.0-beta.1)
+### 2. Bluetooth, Standard Auth + MIoT spec over Bluetooth: [Pro gen 2](#pro-gen-2-v13v16): **beta** (since 0.9.0)
 
-Same login as category 1. Supported since 0.9.0-beta.1, not yet tested on a real kettle by this project; the protocol was tested on a real v14 by [opravdin/hass-yunmi-kettle-ble](https://github.com/opravdin/hass-yunmi-kettle-ble) and [kasiom/hass-yunmi-kettle-ble](https://github.com/kasiom/hass-yunmi-kettle-ble).
+Same login as category 1. Supported since 0.9.0, not yet tested on a real kettle by this project; the protocol was tested on a real v14 by [opravdin/hass-yunmi-kettle-ble](https://github.com/opravdin/hass-yunmi-kettle-ble) and [kasiom/hass-yunmi-kettle-ble](https://github.com/kasiom/hass-yunmi-kettle-ble).
 
 | Model ID | Product |
 |---|---|
@@ -35,7 +35,7 @@ Same login as category 1. Supported since 0.9.0-beta.1, not yet tested on a real
 | `yunmi.kettle.v15` | Mi Smart Kettle Pro, Korea, Telink 8251, 2023 |
 | `yunmi.kettle.v16` | Mi Smart Kettle Pro, Hong Kong, Telink 8251, 2022 |
 
-### 3. Bluetooth, legacy Mi login + `AA0x` service: [Kettle gen 0](#kettle-gen-0-v1v7): **beta** for v1, v2, v3, v5, v7 (since 0.9.0-beta.1)
+### 3. Bluetooth, legacy Mi login + `AA0x` service: [Kettle gen 0](#kettle-gen-0-v1v7): **beta** for v1, v2, v3, v5, v7 (since 0.9.0)
 
 Not yet tested on a real kettle by this project; the login was tested on a real v1 by [perseus177/ha-xiaomi-kettle-ble](https://github.com/perseus177/ha-xiaomi-kettle-ble). v4 and v6 can't be added yet: the login needs the product ID, and theirs isn't known. If you have one, please open an issue with its Bluetooth advertisement.
 
@@ -173,7 +173,7 @@ Evidence: the Xiaomi Home plugins of v9, v10, v11 and v12 have byte-identical co
 
 ## Kettle gen 0 (v1–v7)
 
-The original Mi Smart Kettle (YM-K1501) and the Viomi Smart Kettle. Supported as beta since 0.9.0-beta.1 (v1, v2, v3, v5, v7). They use Xiaomi's **older login**. The data service has the same UUID and characteristic names as Pro gen 1, but different contents.
+The original Mi Smart Kettle (YM-K1501) and the Viomi Smart Kettle. Supported as beta since 0.9.0 (v1, v2, v3, v5, v7). They use Xiaomi's **older login**. The data service has the same UUID and characteristic names as Pro gen 1, but different contents.
 
 Evidence: the readable Xiaomi Home plugins (one shared by v1–v5, one by v6–v7; both speak the same protocol and differ only in the screen), [drndos/mikettle](https://github.com/drndos/mikettle), which implements the login for v2, and [perseus177/ha-xiaomi-kettle-ble](https://github.com/perseus177/ha-xiaomi-kettle-ble), tested on a v1. The firmware update files are encrypted.
 
@@ -214,7 +214,7 @@ The app never reads `AA01`, `AA04` or `AA05`: every setting comes back in the `A
 
 ## Pro gen 2 (v13–v16)
 
-Same name and look as Pro gen 1, new electronics (Telink TLSR8251, 2022 and later). Supported as beta since 0.9.0-beta.1 (`kettle_spec.py`). The kettle has **no `AA0x` data service**; everything goes through MIoT spec properties.
+Same name and look as Pro gen 1, new electronics (Telink TLSR8251, 2022 and later). Supported as beta since 0.9.0 (`kettle_spec.py`). The kettle has **no `AA0x` data service**; everything goes through MIoT spec properties.
 
 Evidence: v13 (2.1.0_0030) and v14 (2.1.0_0029) firmware: Standard Auth labels and P-256 constants present, no `AA01`–`AA05` characteristic table, spec property handling, advertised name `MiKetv13` in both. The released MIoT specs of v13–v16. The plugins are encrypted.
 

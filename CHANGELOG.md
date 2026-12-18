@@ -2,9 +2,11 @@
 
 Notable changes to this integration. Full notes for each version are on the [releases page](https://github.com/mirkokg/mi_kettle_pro/releases).
 
-## [0.9.0-beta.1] - 2026-12-18
+## [0.9.0] - 2026-12-18
 
-Beta: support for every Xiaomi Bluetooth kettle. The new models were tested against simulated kettles only, not yet on real ones. If you have one, please try it and [report](https://github.com/mirkokg/mi_kettle_pro/issues) what works, with the debug log. The Mi Smart Kettle Pro v9–v12 works as before.
+Support for every Xiaomi Bluetooth kettle. The Mi Smart Kettle Pro v9–v12 works as before (an existing setup upgrades without changes; checked entity by entity). The new models are marked **beta**: they were tested against simulated kettles only, not yet on real ones. If you have one, please [report](https://github.com/mirkokg/mi_kettle_pro/issues) what works, with the debug log.
+
+Same content as the pre-release 0.9.0-beta.1, plus a note in the docs that v1–v7 kettles keep the first token they get.
 
 ### Added
 - **Mi Smart Kettle Pro 2022** (`yunmi.kettle.v13`, `v14`, `v15`, `v16`): MIoT spec properties over Bluetooth after the same Standard Auth login. Same entities as v9–v12 except the reboil switch. Based on [opravdin/hass-yunmi-kettle-ble](https://github.com/opravdin/hass-yunmi-kettle-ble) and [kasiom/hass-yunmi-kettle-ble](https://github.com/kasiom/hass-yunmi-kettle-ble) (tested on a real v14) and the v13–v16 Xiaomi Home plugin.

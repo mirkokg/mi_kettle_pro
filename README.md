@@ -1,7 +1,7 @@
 # Mi Kettle Pro - Home Assistant integration for remote control of the Xiaomi Mi Smart Kettle Pro
 ![Product](https://raw.githubusercontent.com/mirkokg/mi_kettle_pro/main/pictures/mi_kettle_pro.png)
 
-This project adds Xiaomi's Bluetooth kettles to Home Assistant: the Mi Smart Kettle Pro and, since 0.9.0-beta.1, the older Mi Smart Kettle and Viomi Smart Kettle. It connects directly to the kettle over Bluetooth, with no cloud. If your kettle is still your faithful companion today, please give it a try!
+This project adds Xiaomi's Bluetooth kettles to Home Assistant: the Mi Smart Kettle Pro and, since 0.9.0, the older Mi Smart Kettle and Viomi Smart Kettle. It connects directly to the kettle over Bluetooth, with no cloud. If your kettle is still your faithful companion today, please give it a try!
 
 ## Functionality
 - Monitor water temperature, kettle status and faults (live BLE notifications)
@@ -14,7 +14,7 @@ None of these kettles has a Bluetooth command to start heating. Boiling is start
 
 ## Supported Models
 
-Xiaomi sold three generations of Bluetooth kettles, each with its own protocol. All three are supported; two of them as **beta** since 0.9.0-beta.1. The kettles of one family look the same, so check the **model ID**.
+Xiaomi sold three generations of Bluetooth kettles, each with its own protocol. All three are supported; two of them as **beta** since 0.9.0. The kettles of one family look the same, so check the **model ID**.
 
 | Protocol | Model IDs | Product | Works |
 |---|---|---|---|
@@ -22,14 +22,14 @@ Xiaomi sold three generations of Bluetooth kettles, each with its own protocol. 
 | | `yunmi.kettle.v9` | Mi Smart Kettle Pro, China | **Yes**: same firmware family and identical Mi Home plugin |
 | | `yunmi.kettle.v10` | Mi Smart Kettle Pro, Hong Kong | **Yes**: same firmware (4.1.0_0003) and identical Mi Home plugin |
 | | `yunmi.kettle.v11` | Mi Smart Kettle Pro, Korea | **Yes**: same firmware (4.1.0_0003) and identical Mi Home plugin |
-| **Bluetooth, Standard Auth + MIoT spec** | `yunmi.kettle.v13`, `v14`, `v15`, `v16` | Mi Smart Kettle Pro, 2022 and later (Telink 8251 chip) | **Beta** (0.9.0-beta.1): not tested on a real kettle yet |
-| **Bluetooth, legacy Mi login** | `yunmi.kettle.v1`, `v2`, `v3`, `v5`, `v7` | Mi Smart Kettle (not Pro, YM-K1501), Viomi Smart Kettle | **Beta** (0.9.0-beta.1): not tested on a real kettle yet |
+| **Bluetooth, Standard Auth + MIoT spec** | `yunmi.kettle.v13`, `v14`, `v15`, `v16` | Mi Smart Kettle Pro, 2022 and later (Telink 8251 chip) | **Beta** (0.9.0): not tested on a real kettle yet |
+| **Bluetooth, legacy Mi login** | `yunmi.kettle.v1`, `v2`, `v3`, `v5`, `v7` | Mi Smart Kettle (not Pro, YM-K1501), Viomi Smart Kettle | **Beta** (0.9.0): not tested on a real kettle yet |
 | | `yunmi.kettle.v4`, `v6` | Mi Smart Kettle, Viomi Smart Kettle | **Not yet**: product ID unknown, please open an issue if you have one |
 | **Wi-Fi (miIO / MIoT spec)** | `yunmi.kettle.v19`, `xiaomi.kettle.v20`, `v21` | Mi / Xiaomi Smart Kettle 2 Pro | **No**: use [hass-xiaomi-miot](https://github.com/al-one/hass-xiaomi-miot) |
 | | `xiaomi.kettle.ym3pro` | Mijia kettle 3 Pro | **No** |
 | | `xiaomi.kettle.mek*`, `yunmi.kettle.r*`, other brands | hot water dispensers, tea bars | **No** |
 
-**Beta models:** the protocols come from the Xiaomi Home app plugins and from projects that tested them on a real kettle ([kasiom/hass-yunmi-kettle-ble](https://github.com/kasiom/hass-yunmi-kettle-ble) and [opravdin/hass-yunmi-kettle-ble](https://github.com/opravdin/hass-yunmi-kettle-ble) on a v14, [perseus177/ha-xiaomi-kettle-ble](https://github.com/perseus177/ha-xiaomi-kettle-ble) on a v1). This integration was tested against simulated kettles only. If you have one of these kettles, please try the beta and [report](https://github.com/mirkokg/mi_kettle_pro/issues) what works and what doesn't, with the debug log.
+**Beta models:** the protocols come from the Xiaomi Home app plugins and from projects that tested them on a real kettle ([kasiom/hass-yunmi-kettle-ble](https://github.com/kasiom/hass-yunmi-kettle-ble) and [opravdin/hass-yunmi-kettle-ble](https://github.com/opravdin/hass-yunmi-kettle-ble) on a v14, [perseus177/ha-xiaomi-kettle-ble](https://github.com/perseus177/ha-xiaomi-kettle-ble) on a v1). This integration was tested against simulated kettles only. If you have one of these kettles, please try it and [report](https://github.com/mirkokg/mi_kettle_pro/issues) what works and what doesn't, with the debug log.
 
 Markets: v9 is sold in China, v10 in Hong Kong, v11 in Korea and v12 globally outside China (its firmware is on the Europe, Russia, US, Singapore, India and Taiwan servers). All four have the same firmware version 4.1.0 (v9 `4.1.0_0024`, the others `4.1.0_0003`). Markets, servers and the latest firmware of every model: [doc/models.md](doc/models.md#markets-servers-and-latest-firmware).
 
