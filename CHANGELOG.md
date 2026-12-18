@@ -2,7 +2,9 @@
 
 Notable changes to this integration. Full notes for each version are on the [releases page](https://github.com/mirkokg/mi_kettle_pro/releases).
 
-## [0.8.0] - unreleased
+## [0.8.0] - 2026-12-18
+
+Signing in with a Xiaomi account and binding over Bluetooth were tested with a test account and a simulated kettle, not yet with a real Xiaomi account and kettle. If something doesn't work, please [open an issue](https://github.com/mirkokg/mi_kettle_pro/issues) with the debug log.
 
 ### Added
 - **Get the token from your Xiaomi account.** Setup can sign in with the Xiaomi account (password with captcha and email/SMS code, or a QR code scanned with the Xiaomi Home app), lists the kettles on the account and fills in token and MAC. The password and session aren't stored.
@@ -13,6 +15,7 @@ Notable changes to this integration. Full notes for each version are on the [rel
 ### Changed
 - The MAC address is accepted in any format (`a4c138123456`, `a4-c1-…`) and saved as `A4:C1:38:12:34:56`. Before, anything but uppercase with colons was accepted but never matched the kettle.
 - The manual form keeps what you typed after an error and shows the error under the field.
+- Setup guide with screenshots: [wiki, Setup options](https://github.com/mirkokg/mi_kettle_pro/wiki/Setup).
 - Removed the unused heating temperature, keep-warm temperature and poll interval fields from setup.
 - README: new setup section; fixed the folder name in the manual install steps.
 
