@@ -24,11 +24,10 @@ This fork is developed and tested against `yunmi.kettle.v12` (MJHWSH02YM). Upstr
 HA: 2025.5.3+
 HACS: 2.0.5+
 ```
-1. Make sure your **Xiaomi Home app** can control your device.
-2. Get your device **token**, **model**, and **MAC address** by following this project: [Xiaomi-cloud-tokens-extractor](https://github.com/PiotrMachowski/Xiaomi-cloud-tokens-extractor).
-3. Check that your kettle model is in the range yunmi.kettle.`v9` to `v16`.
-4. Make sure your Home Assistant has at least one available Bluetooth adapter which supports BLE 4.2+.
-5. It is recommended to enable `Remember keep warm temperature after lifting kettle` in the Xiaomi Home app. The kettle will automatically enter keep-warm status when lifted and placed back.
+1. Check that your kettle model is in the range yunmi.kettle.`v9` to `v16`.
+2. Make sure your Home Assistant has at least one available Bluetooth adapter which supports BLE 4.2+, or an ESPHome Bluetooth proxy near the kettle.
+3. You **don't** need to look up the token yourself any more: setup can get it from your Xiaomi account or create one over Bluetooth (see [Configuration](#configuration)).
+4. It is recommended to enable `Remember keep warm temperature after lifting kettle` in the Xiaomi Home app. The kettle will automatically enter keep-warm status when lifted and placed back.
 
 ## Installation
 
@@ -50,15 +49,22 @@ cd mi_kettle_pro
 
 ### 3: Download [Releases](https://github.com/mirkokg/mi_kettle_pro/releases) and Copy Manually
 
-copy `mi_kettle_pro/custom_components/xiaomi_home` folder to `<HA Directory>/config/custom_components` folder in your Home Assistant.
+copy `mi_kettle_pro/custom_components/mi_kettle_pro` folder to `<HA Directory>/config/custom_components` folder in your Home Assistant.
 
 ## Configuration
 
-Add a new entry for one device in the Home Assistant UI:
-- **MAC address** and **device token** (see Preparation)
-- **Device name**
+Put the kettle on its base. Home Assistant usually finds it by itself and shows it under **Settings > Devices & services > Discovered**. Otherwise choose **Add integration** and search for **Mi Smart Kettle Pro**.
 
-The setup form still shows *heating temperature*, *warming temperature* and *poll interval*. These are left over from the retired Heat/Warm buttons and are currently unused: status arrives as live notifications. Set the temperatures through the preset entities instead.
+Setup then asks how to get the kettle's token:
+
+| Option | What happens |
+|---|---|
+| **Sign in with Xiaomi account** | Sign in with the account the kettle is paired with in Xiaomi Home (captcha and email/SMS code supported). Pick the kettle; token and MAC are filled in. The password isn't stored. |
+| **Sign in with a QR code** | Scan the code with the Xiaomi Home app instead of typing the password. |
+| **Set up without Xiaomi account** | Home Assistant binds the kettle over Bluetooth and creates a new token. **The Xiaomi Home app then can't control the kettle** until it's added there again. |
+| **Enter token and MAC manually** | For a token you already have, for example from [Xiaomi-cloud-tokens-extractor](https://github.com/PiotrMachowski/Xiaomi-cloud-tokens-extractor). |
+
+All entity IDs are built from the **device name**. Details and screenshots: [wiki, Installation](https://github.com/mirkokg/mi_kettle_pro/wiki/Installation).
 
 ## Dashboard card
 The integration includes a dashboard card styled after the Xiaomi Home app. It shows the current temperature and status, and lets you pick one of the five keep-warm presets and change its temperature and duration. The background color follows the water temperature, and dark mode follows your Home Assistant theme.
@@ -149,5 +155,7 @@ automation:
 - **[custom-components/ble_monitor](https://github.com/custom-components/ble_monitor)**
 - **[anna-oake/xiaomi-kettle](https://github.com/anna-oake/xiaomi-kettle)**
 - **[drndos/mikettle](https://github.com/drndos/mikettle)**
+- **[AlexxIT/go2rtc](https://github.com/AlexxIT/go2rtc)** and **[homebridge-xiaomi-camera](https://github.com/mirkokg/homebridge-xiaomi-camera)**: Xiaomi account login
+- **[Tasmota MI32 bind key tool](https://github.com/tasmota/docs/blob/master/docs/extra_javascript/mi32/bindkey.js)**: Bluetooth binding sequence
 
 This work was inspired by prior projects on Xiaomi device integration and protocol analysis.

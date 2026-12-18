@@ -2,6 +2,20 @@
 
 Notable changes to this integration. Full notes for each version are on the [releases page](https://github.com/mirkokg/mi_kettle_pro/releases).
 
+## [0.8.0] - unreleased
+
+### Added
+- **Get the token from your Xiaomi account.** Setup can sign in with the Xiaomi account (password with captcha and email/SMS code, or a QR code scanned with the Xiaomi Home app), lists the kettles on the account and fills in token and MAC. The password and session aren't stored.
+- **Set up without Xiaomi account.** Home Assistant can bind the kettle over Bluetooth itself (Xiaomi "Standard Auth" registration) and create a new token. The Xiaomi Home app then can't control the kettle until it's added there again.
+- **Bluetooth discovery.** Home Assistant finds kettles that advertise as `MiKet…` and offers to set them up.
+- Setup starts with a menu to choose how to get the token.
+
+### Changed
+- The MAC address is accepted in any format (`a4c138123456`, `a4-c1-…`) and saved as `A4:C1:38:12:34:56`. Before, anything but uppercase with colons was accepted but never matched the kettle.
+- The manual form keeps what you typed after an error and shows the error under the field.
+- Removed the unused heating temperature, keep-warm temperature and poll interval fields from setup.
+- README: new setup section; fixed the folder name in the manual install steps.
+
 ## [0.7.0] - 2026-12-16
 
 ### Added

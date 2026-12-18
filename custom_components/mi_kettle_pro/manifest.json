@@ -1,12 +1,25 @@
 {
   "domain": "mi_kettle_pro",
   "name": "Mi Smart Kettle Pro",
-  "codeowners": ["@mirkokg"],
+  "bluetooth": [
+    {
+      "local_name": "MiKet*",
+      "connectable": true
+    }
+  ],
+  "codeowners": [
+    "@mirkokg"
+  ],
   "config_flow": true,
-  "dependencies": ["bluetooth"],
+  "dependencies": [
+    "bluetooth"
+  ],
   "documentation": "https://github.com/mirkokg/mi_kettle_pro",
-  "issue_tracker": "https://github.com/mirkokg/mi_kettle_pro/issues",
   "iot_class": "local_push",
-  "requirements": ["bleak-retry-connector>=3.9.0", "bleak>=0.22.3"],
-  "version": "0.7.0"
+  "issue_tracker": "https://github.com/mirkokg/mi_kettle_pro/issues",
+  "requirements": [
+    "bleak-retry-connector>=3.9.0",
+    "bleak>=0.22.3"
+  ],
+  "version": "0.8.0"
 }
