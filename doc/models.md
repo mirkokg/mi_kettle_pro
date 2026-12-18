@@ -2,7 +2,7 @@
 
 Which Xiaomi / Viomi kettles exist in the Xiaomi Home app, which ones this integration supports, and how each family talks. Written so that support for more models can be added later.
 
-Short answer: **`yunmi.kettle.v9`, `v10`, `v11` and `v12` work.** Everything else uses a different protocol (see the table).
+Short answer: **`yunmi.kettle.v9`, `v10`, `v11` and `v12` work.** Everything else uses a different protocol. The models are grouped below by the protocol they use.
 
 ## How this was checked (December 2026)
 
@@ -13,34 +13,53 @@ Short answer: **`yunmi.kettle.v9`, `v10`, `v11` and `v12` work.** Everything els
 
 No decompiled Xiaomi code is included here: this page describes the protocols.
 
-## All kettles in the Xiaomi Home app
+## All kettles in the Xiaomi Home app, by protocol
 
-| Model ID | Product | Connection | Protocol family | Works with this integration |
-|---|---|---|---|---|
-| `yunmi.kettle.v12` | Mi Smart Kettle Pro, global (MJHWSH02YM), 2020 | Bluetooth | [Pro gen 1](#pro-gen-1-v9v12) | **Yes**, tested |
-| `yunmi.kettle.v9` | Mi Smart Kettle Pro, China (米家恒温电水壶 Pro, 2nd gen), 2020 | Bluetooth | Pro gen 1 | **Yes** (same plugin code and firmware family) |
-| `yunmi.kettle.v10` | Mi Smart Kettle Pro, Hong Kong, 2020 | Bluetooth | Pro gen 1 | **Yes** (the v12 firmware is also built for v10) |
-| `yunmi.kettle.v11` | Mi Smart Kettle Pro, Korea, 2020 | Bluetooth | Pro gen 1 | **Expected** (same plugin code; no firmware published) |
-| `yunmi.kettle.v13` | 米家恒温电水壶 Pro, China, Telink 8251, 2022 | Bluetooth | [Pro gen 2](#pro-gen-2-v13v16) | No |
-| `yunmi.kettle.v14` | Mi Smart Kettle Pro, global, Telink 8251, 2022 | Bluetooth | Pro gen 2 | No |
-| `yunmi.kettle.v15` | Mi Smart Kettle Pro, Korea, Telink 8251, 2023 | Bluetooth | Pro gen 2 | No |
-| `yunmi.kettle.v16` | Mi Smart Kettle Pro, Hong Kong, Telink 8251, 2022 | Bluetooth | Pro gen 2 | No |
-| `yunmi.kettle.v1` | 米家恒温电水壶 (Mi Smart Kettle), China, 2017 | Bluetooth | [Kettle gen 0](#kettle-gen-0-v1v7) | No |
-| `yunmi.kettle.v2` | Mi Smart Kettle, global (YM-K1501) | Bluetooth | Kettle gen 0 | No |
-| `yunmi.kettle.v3` | Mi Smart Kettle, Taiwan | Bluetooth | Kettle gen 0 | No |
-| `yunmi.kettle.v4` | Mi Smart Kettle (no product page) | Bluetooth | Kettle gen 0 | No |
-| `yunmi.kettle.v5` | Mi Smart Kettle, Korea | Bluetooth | Kettle gen 0 | No |
-| `yunmi.kettle.v6` | Viomi Smart Kettle (no product page) | Bluetooth | Kettle gen 0 | No |
-| `yunmi.kettle.v7` | Viomi Smart Kettle, global | Bluetooth | Kettle gen 0 | No |
-| `yunmi.kettle.v19` | 米家恒温电水壶 2 Pro (Mi Smart Kettle 2 Pro), China, 2022 | Wi-Fi | [Kettle 2 Pro / 3 Pro](#wi-fi-kettles-kettle-2-pro-and-3-pro) | No (Wi-Fi) |
-| `xiaomi.kettle.v20` | Xiaomi Smart Kettle 2 Pro, EU, 2024 | Wi-Fi | Kettle 2 Pro / 3 Pro | No (Wi-Fi) |
-| `xiaomi.kettle.v21` | Xiaomi Smart Kettle 2 Pro, Taiwan, 2024 | Wi-Fi | Kettle 2 Pro / 3 Pro | No (Wi-Fi) |
-| `xiaomi.kettle.ym3pro` | 米家恒温电水壶 3 Pro, China, 2025 | Wi-Fi | Kettle 2 Pro / 3 Pro | No (Wi-Fi) |
-| `xiaomi.kettle.mek01`, `mek02`, `mek101`, `mek21` | Mijia / Xiaomi Smart Electric Hot Water Dispenser 5L (thermo pot), 2023–2026 | Wi-Fi | [Other kettle-type devices](#other-kettle-type-devices) | No (Wi-Fi) |
-| `yunmi.kettle.r1`, `r2`, `r3`, `r5`, `r7` | Viomi instant hot water dispensers | Wi-Fi (miIO) | Other | No (Wi-Fi) |
-| `morfun.kettle.mf809` | Morfun instant tea bar | Wi-Fi (miIO) | Other | No (Wi-Fi) |
-| `wxjzkj.kettle.lxj001`, `lxj002` | 李享佳 electric tea stoves | Wi-Fi | Other | No (Wi-Fi) |
-| `xptech.kettle.xp001` | 享泡 smart electric kettle | Wi-Fi | Other | No (Wi-Fi) |
+### 1. Bluetooth, Standard Auth + `AA0x` service: [Pro gen 1](#pro-gen-1-v9v12): **supported**
+
+| Model ID | Product | Works |
+|---|---|---|
+| `yunmi.kettle.v12` | Mi Smart Kettle Pro, global (MJHWSH02YM), 2020 | **Yes**, tested |
+| `yunmi.kettle.v9` | Mi Smart Kettle Pro, China (米家恒温电水壶 Pro, 2nd gen), 2020 | **Yes** (same plugin code and firmware family) |
+| `yunmi.kettle.v10` | Mi Smart Kettle Pro, Hong Kong, 2020 | **Yes** (the v12 firmware is also built for v10) |
+| `yunmi.kettle.v11` | Mi Smart Kettle Pro, Korea, 2020 | **Expected** (same plugin code; no firmware published) |
+
+### 2. Bluetooth, Standard Auth + MIoT spec over Bluetooth: [Pro gen 2](#pro-gen-2-v13v16): not supported yet
+
+Same login as category 1, so these are the closest to being supported.
+
+| Model ID | Product |
+|---|---|
+| `yunmi.kettle.v13` | 米家恒温电水壶 Pro, China, Telink 8251, 2022 |
+| `yunmi.kettle.v14` | Mi Smart Kettle Pro, global, Telink 8251, 2022 |
+| `yunmi.kettle.v15` | Mi Smart Kettle Pro, Korea, Telink 8251, 2023 |
+| `yunmi.kettle.v16` | Mi Smart Kettle Pro, Hong Kong, Telink 8251, 2022 |
+
+### 3. Bluetooth, legacy Mi login + `AA0x` service: [Kettle gen 0](#kettle-gen-0-v1v7): not supported
+
+| Model ID | Product |
+|---|---|
+| `yunmi.kettle.v1` | 米家恒温电水壶 (Mi Smart Kettle), China, 2017 |
+| `yunmi.kettle.v2` | Mi Smart Kettle, global (YM-K1501) |
+| `yunmi.kettle.v3` | Mi Smart Kettle, Taiwan |
+| `yunmi.kettle.v4` | Mi Smart Kettle (no product page) |
+| `yunmi.kettle.v5` | Mi Smart Kettle, Korea |
+| `yunmi.kettle.v6` | Viomi Smart Kettle (no product page) |
+| `yunmi.kettle.v7` | Viomi Smart Kettle, global |
+
+### 4. Wi-Fi, miIO / MIoT spec: [Wi-Fi kettles](#wi-fi-kettles-kettle-2-pro-and-3-pro) and [other devices](#other-kettle-type-devices): out of scope for a Bluetooth integration
+
+| Model ID | Product |
+|---|---|
+| `yunmi.kettle.v19` | 米家恒温电水壶 2 Pro (Mi Smart Kettle 2 Pro), China, 2022 |
+| `xiaomi.kettle.v20` | Xiaomi Smart Kettle 2 Pro, EU, 2024 |
+| `xiaomi.kettle.v21` | Xiaomi Smart Kettle 2 Pro, Taiwan, 2024 |
+| `xiaomi.kettle.ym3pro` | 米家恒温电水壶 3 Pro (Mijia kettle 3 Pro), China, 2025 |
+| `xiaomi.kettle.mek01`, `mek02`, `mek101`, `mek21` | Mijia / Xiaomi Smart Electric Hot Water Dispenser 5L (thermo pot), 2023–2026 |
+| `yunmi.kettle.r1`, `r2`, `r3`, `r5`, `r7` | Viomi instant hot water dispensers |
+| `morfun.kettle.mf809` | Morfun instant tea bar |
+| `wxjzkj.kettle.lxj001`, `lxj002` | 李享佳 electric tea stoves |
+| `xptech.kettle.xp001` | 享泡 smart electric kettle |
 
 Registered in the spec registry but **not** available in the Xiaomi Home app (no device plugin, no product page): `ghome.kettle.sf009`, `golden.kettle.wd01ei`, `lxk.kettle.ysj`. About 60 more registry entries are unreleased `debug` specs (`miot.kettle.*`, `xptech.kettle.test*`, `yunmi.kettle.v17`, `v18`, `sh1`, …). No plugin exists for `yunmi.kettle.v8`.
 

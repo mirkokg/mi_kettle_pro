@@ -16,17 +16,17 @@ The stock firmware has no BLE command to start heating. Boiling is started with 
 
 "Mi Smart Kettle Pro" was sold with two different electronics. Only the first generation works with this integration. Both look the same and carry the same name, so check the **model ID**.
 
-| Model ID | Product | Works |
-|---|---|---|
-| `yunmi.kettle.v12` | Mi Smart Kettle Pro, global (MJHWSH02YM) | **Yes**, tested |
-| `yunmi.kettle.v9` | Mi Smart Kettle Pro, China (米家恒温电水壶 Pro) | **Yes**: same firmware family and identical Mi Home plugin as v12 |
-| `yunmi.kettle.v10` | Mi Smart Kettle Pro, Hong Kong | **Yes**: the v12 firmware is built for v10 too; identical Mi Home plugin |
-| `yunmi.kettle.v11` | Mi Smart Kettle Pro, Korea | **Expected**: identical Mi Home plugin; no firmware published to check |
-| `yunmi.kettle.v13`, `v14`, `v15`, `v16` | Mi Smart Kettle Pro, 2022 and later (Telink 8251 chip) | **No**: the login is the same, but status and settings use MIoT spec properties instead of the `AA0x` characteristics |
-| `yunmi.kettle.v1` to `v7` | Mi Smart Kettle (not Pro), Viomi Smart Kettle | **No**: older login (see [drndos/mikettle](https://github.com/drndos/mikettle)) |
-| `yunmi.kettle.v19`, `xiaomi.kettle.v20`, `v21` | Mi / Xiaomi Smart Kettle 2 Pro | **No**: Wi-Fi |
-| `xiaomi.kettle.ym3pro` | Mijia kettle 3 Pro | **No**: Wi-Fi |
-| `xiaomi.kettle.mek*`, `yunmi.kettle.r*`, other brands | hot water dispensers, tea bars | **No**: Wi-Fi |
+| Protocol | Model IDs | Product | Works |
+|---|---|---|---|
+| **Bluetooth, Standard Auth + `AA0x` service** | `yunmi.kettle.v12` | Mi Smart Kettle Pro, global (MJHWSH02YM) | **Yes**, tested |
+| | `yunmi.kettle.v9` | Mi Smart Kettle Pro, China | **Yes**: same firmware family and identical Mi Home plugin |
+| | `yunmi.kettle.v10` | Mi Smart Kettle Pro, Hong Kong | **Yes**: the v12 firmware is built for v10 too |
+| | `yunmi.kettle.v11` | Mi Smart Kettle Pro, Korea | **Expected**: identical Mi Home plugin; no firmware published to check |
+| **Bluetooth, Standard Auth + MIoT spec** | `yunmi.kettle.v13`, `v14`, `v15`, `v16` | Mi Smart Kettle Pro, 2022 and later (Telink 8251 chip) | **No**, but closest to support: same login, different data channel |
+| **Bluetooth, legacy Mi login** | `yunmi.kettle.v1` to `v7` | Mi Smart Kettle (not Pro), Viomi Smart Kettle | **No** (see [drndos/mikettle](https://github.com/drndos/mikettle)) |
+| **Wi-Fi (miIO / MIoT spec)** | `yunmi.kettle.v19`, `xiaomi.kettle.v20`, `v21` | Mi / Xiaomi Smart Kettle 2 Pro | **No** |
+| | `xiaomi.kettle.ym3pro` | Mijia kettle 3 Pro | **No** |
+| | `xiaomi.kettle.mek*`, `yunmi.kettle.r*`, other brands | hot water dispensers, tea bars | **No** |
 
 How to find the model ID:
 - Setup with **Sign in with Xiaomi account** shows the model of every kettle on the account, and only offers the supported ones.
