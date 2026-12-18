@@ -31,6 +31,7 @@ from .cloud import (
     CloudError,
     VerificationRequired,
     XiaomiCloud,
+    is_supported,
     normalize_mac,
 )
 from .mi_kettle_pro_ble import MiKettleProDevice
@@ -52,7 +53,9 @@ CONF_CODE = "code"
 CONF_DEVICE = "device"
 CONF_QR = "qr"
 CONF_ADDRESS = "address"
-KETTLE_NAME_PREFIX = "MiKet"  # the kettle advertises as MiKetv12 (firmware strings)
+# Advertised names of the supported models (v9-v12 firmware strings; v11's is
+# assumed to follow the pattern). v13+ advertise as MiKetv13 but aren't supported.
+KETTLE_NAMES = frozenset({"MiKetv9", "MiKetv10", "MiKetv11", "MiKetv12"})
 
 STEP_MANUAL_SCHEMA = vol.Schema(
     {
@@ -114,6 +117,8 @@ class MiKettleProConfigFlow(ConfigFlow, domain=DOMAIN):
         self, discovery_info: BluetoothServiceInfoBleak
     ) -> ConfigFlowResult:
         """A kettle was found by Home Assistant's Bluetooth."""
+        if discovery_info.name not in KETTLE_NAMES:
+            return self.async_abort(reason="not_supported")
         mac = normalize_mac(discovery_info.address) or discovery_info.address
         await self.async_set_unique_id(mac.replace(":", ""))
         self._abort_if_unique_id_configured()
@@ -319,8 +324,14 @@ class MiKettleProConfigFlow(ConfigFlow, domain=DOMAIN):
             except (CloudError, aiohttp.ClientError, TimeoutError) as err:
                 _LOGGER.debug("Could not read the device list: %r", err)
                 return self.async_abort(reason="cannot_connect")
-            self._kettles = {k.did: k for k in kettles}
+            self._kettles = {k.did: k for k in kettles if is_supported(k.model)}
             if not self._kettles:
+                others = sorted({k.model for k in kettles})
+                if others:
+                    return self.async_abort(
+                        reason="unsupported_kettles",
+                        description_placeholders={"models": ", ".join(others)},
+                    )
                 return self.async_abort(reason="no_kettles")
 
         errors: dict[str, str] = {}
@@ -375,7 +386,7 @@ class MiKettleProConfigFlow(ConfigFlow, domain=DOMAIN):
         found: dict[str, str] = {}
         for info in bluetooth.async_discovered_service_info(self.hass, connectable=True):
             mac = normalize_mac(info.address)
-            if not mac or not (info.name or "").startswith(KETTLE_NAME_PREFIX):
+            if not mac or info.name not in KETTLE_NAMES:
                 continue
             if mac.replace(":", "") in configured:
                 continue

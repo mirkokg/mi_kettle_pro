@@ -92,7 +92,9 @@
       "cannot_connect": "Can't reach the Xiaomi servers. Try again, or enter the token and MAC manually.",
       "no_kettles": "No Mi Smart Kettle on this account. Check that you signed in with the account the kettle is paired with in Xiaomi Home.",
       "no_kettles_nearby": "Home Assistant doesn't hear any Mi Smart Kettle that isn't added yet. Put the kettle on its base, check your Bluetooth adapter or proxy, and try again.",
-      "already_in_progress": "Setup for this kettle is already in progress."
+      "already_in_progress": "Setup for this kettle is already in progress.",
+      "unsupported_kettles": "The account only has kettles this integration can't control: {models}. Supported are yunmi.kettle.v9, v10, v11 and v12 (Mi Smart Kettle Pro with the older chip). See the README for why.",
+      "not_supported": "This kettle model isn't supported. Supported are yunmi.kettle.v9, v10, v11 and v12."
     },
     "flow_title": "{name}",
     "progress": {

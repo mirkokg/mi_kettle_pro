@@ -3,7 +3,19 @@
   "name": "Mi Smart Kettle Pro",
   "bluetooth": [
     {
-      "local_name": "MiKet*",
+      "local_name": "MiKetv9",
+      "connectable": true
+    },
+    {
+      "local_name": "MiKetv10",
+      "connectable": true
+    },
+    {
+      "local_name": "MiKetv11",
+      "connectable": true
+    },
+    {
+      "local_name": "MiKetv12",
       "connectable": true
     }
   ],
@@ -21,5 +33,5 @@
     "bleak-retry-connector>=3.9.0",
     "bleak>=0.22.3"
   ],
-  "version": "0.8.0"
+  "version": "0.8.1"
 }

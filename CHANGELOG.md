@@ -2,6 +2,14 @@
 
 Notable changes to this integration. Full notes for each version are on the [releases page](https://github.com/mirkokg/mi_kettle_pro/releases).
 
+## [0.8.1] - 2026-12-18
+
+### Fixed
+- Setup only offers kettles that work with this integration: `yunmi.kettle.v9`, `v10`, `v11` and `v12`. Before, discovery and the Xiaomi account list also offered the 2022 Mi Smart Kettle Pro (`v13` to `v16`), the Mi Smart Kettle 2 Pro and Viomi water dispensers, which can't be controlled. If the account only has other models, setup now says which.
+
+### Changed
+- README: exact list of supported models, how they were checked, and how to find your model ID. `v13` to `v16` were listed as "likely supported" but use a different protocol.
+
 ## [0.8.0] - 2026-12-18
 
 Signing in with a Xiaomi account and binding over Bluetooth were tested with a test account and a simulated kettle, not yet with a real Xiaomi account and kettle. If something doesn't work, please [open an issue](https://github.com/mirkokg/mi_kettle_pro/issues) with the debug log.
