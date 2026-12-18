@@ -4,8 +4,6 @@ import hashlib
 import hmac
 import os
 import time
-from collections.abc import Callable
-from dataclasses import dataclass
 
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
@@ -19,7 +17,6 @@ from .const import (
     UUID_WRITE_MODE_CONFIG,
     UUID_WARM_SETTING_1,
     UUID_WARM_SETTING_2,
-    DEVICE_INFO_CHARS,
     OP_AUTH_INIT_1,
     OP_AUTH_INIT_2,
     OP_PREPARE_RAND,
@@ -38,6 +35,21 @@ from .const import (
     DURATION_UNITS_PER_HOUR,
 )
 
+from .kettle_base import (
+    CAP_DONE,
+    CAP_ERROR,
+    CAP_MEMORY,
+    CAP_PRESET_SELECT,
+    CAP_PRESETS,
+    CAP_REBOIL,
+    CAP_WARM_AFTER_BOIL,
+    CAP_WARM_ELAPSED,
+    CAP_WARM_MODE_RAW,
+    KettleDevice,
+    MiKettlePreset,
+    MiKettleStatus,
+)
+
 _LOGGER = logging.getLogger(__name__)
 
 # Characteristics we subscribe to for notifications.
@@ -46,47 +58,16 @@ _NOTIFY_UUIDS = [UUID_AUTH, UUID_AUTH_INIT, UUID_WARM_STATUS, UUID_READ_MODE_CON
 _DUP_WINDOW_S = 0.2
 
 
-@dataclass
-class MiKettleStatus:
-    """Decoded AA02 status notification (11 bytes)."""
-    status_code: int          # byte 0 (0..5)
-    action: str               # MI_ACTION_MAP[status_code]
-    error_code: int           # byte 3
-    error: str                # MI_ERROR_MAP[error_code]
-    gear: int                 # byte 4 — active preset index (0..4)
-    current_temperature: int  # byte 5 (°C)
-    warm_mode: int            # byte 6
-    warm_mode_desc: str       # WARM_MODE_MAP[warm_mode]
-    warm_minutes: int         # bytes 7-8 LE — keep-warm elapsed (valid while keeping warm)
-    reboil: bool              # byte 9 — reported state (the Mi Home plugin reads datas[9])
-    memory: bool              # byte 10
-    done: bool                # byte 2 (derived boolean)
+class MiKettleProDevice(KettleDevice):
+    """Mi Smart Kettle Pro gen 1 (yunmi.kettle.v9-v12)."""
 
-
-@dataclass
-class MiKettlePreset:
-    """One keep-warm preset from the AA03/AA04 gear table."""
-    index: int                # 0..4
-    temperature: int          # °C
-    hours: float              # keep-warm duration in hours
-
-
-class MiKettleProDevice:
+    capabilities = frozenset({
+        CAP_PRESETS, CAP_PRESET_SELECT, CAP_WARM_AFTER_BOIL, CAP_MEMORY, CAP_REBOIL,
+        CAP_WARM_MODE_RAW, CAP_DONE, CAP_ERROR, CAP_WARM_ELAPSED,
+    })
 
     def __init__(self, ble_client: BleakClient, token: str):
-        self._client = ble_client
-        self._token_str = token
-        self._token = bytes.fromhex(token)
-        # "updated" listeners — fired whenever status/presets change.
-        self._callbacks: list[Callable[[], None]] = []
-
-        self.is_login = False
-        self.status: MiKettleStatus | None = None
-        self.presets: list[MiKettlePreset] | None = None
-        self.sw_version: str | None = None
-        # Static identity read from GAP/DIS at connect (whatever the firmware
-        # actually serves — each characteristic is probed defensively).
-        self.dev_info: dict[str, str] = {}
+        super().__init__(ble_client, token)
 
         # reboil (AA05 byte1) is write-only: AA02 byte 9 is never refreshed by
         # firmware, so we cannot read it back — track the last written value.
@@ -103,10 +84,6 @@ class MiKettleProDevice:
         # Last auth frame per characteristic, to drop duplicate deliveries.
         self._last_auth_rx: dict[str, tuple[bytes, float]] = {}
         self._step = "not started"
-
-    @property
-    def is_connected(self) -> bool:
-        return self._client.is_connected
 
     async def connect(self):
         for uuid in _NOTIFY_UUIDS:
@@ -126,57 +103,14 @@ class MiKettleProDevice:
     async def disconnect(self):
         """Gracefully tear down: stop notifications and drop the link."""
         self.is_login = False
-        self._callbacks.clear()
         for uuid in _NOTIFY_UUIDS:
             try:
                 await self._client.stop_notify(uuid)
             except Exception:  # noqa: BLE001 - best-effort cleanup
                 pass
-        try:
-            # Release client resources even after an unexpected link loss.
-            await self._client.disconnect()
-        except Exception:  # noqa: BLE001
-            _LOGGER.exception("BLE client cleanup failed")
-
-    def register_callback(self, callback: Callable[[], None]):
-        if callback not in self._callbacks:
-            self._callbacks.append(callback)
-
-    def unregister_callback(self, callback: Callable[[], None]):
-        if callback in self._callbacks:
-            self._callbacks.remove(callback)
-
-    def _notify_listeners(self):
-        for cb in list(self._callbacks):
-            try:
-                cb()
-            except Exception:  # noqa: BLE001
-                _LOGGER.exception("Error in update listener")
+        await super().disconnect()
 
     # ------------------------------------------------------------------ reads
-
-    async def _read_device_info(self):
-        """Probe every standard GAP/DIS identity characteristic.
-
-        Not all are guaranteed present on this firmware (the GATT dump only
-        confirms 2A28); each read is best-effort and skipped if absent.
-        """
-        info: dict[str, str] = {}
-        for key, uuid in DEVICE_INFO_CHARS.items():
-            try:
-                raw = await self._client.read_gatt_char(uuid)
-            except Exception:  # noqa: BLE001 - characteristic not present
-                continue
-            try:
-                val = bytes(raw).decode("utf-8", errors="ignore").strip("\x00").strip()
-            except Exception:  # noqa: BLE001
-                continue
-            if val:
-                info[key] = val
-        self.dev_info = info
-        # Prefer Software Revision (2A28), fall back to Firmware Revision.
-        self.sw_version = info.get("sw") or info.get("fw")
-        _LOGGER.debug("Device info: %s", info)
 
     async def _read_presets(self):
         """Read the 10-byte gear table (AA03) and decode the 5 presets."""

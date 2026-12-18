@@ -10,8 +10,9 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 
 from bleak_retry_connector import establish_connection, BleakClientWithServiceCache
 
-from .const import DOMAIN, CONF_DEVICE_TOKEN, RECONNECT_BACKOFF
-from .mi_kettle_pro_ble import MiKettleProDevice, MiKettleStatus, MiKettlePreset
+from .const import DOMAIN, CONF_DEVICE_MODEL, CONF_DEVICE_TOKEN, RECONNECT_BACKOFF
+from .kettle_base import KettleDevice, MiKettlePreset, MiKettleStatus
+from .models import FAMILY_LEGACY, FAMILY_SPEC, KettleModel, get_model
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -22,8 +23,11 @@ class MiKettleProCoordinator(DataUpdateCoordinator[Optional[MiKettleStatus]]):
         self.entry = entry
         self.mac_address = entry.data[CONF_MAC]
         self.token = entry.data[CONF_DEVICE_TOKEN]
+        self.model: KettleModel = get_model(entry.data.get(CONF_DEVICE_MODEL))
+        # Which entities exist depends on the protocol family, known before connecting.
+        self.capabilities: frozenset[str] = _driver_class(self.model).capabilities
 
-        self.device: Optional[MiKettleProDevice] = None
+        self.device: Optional[KettleDevice] = None
         self._client = None
         self._loop_task = None
         self._fail_count = 0
@@ -140,10 +144,10 @@ class MiKettleProCoordinator(DataUpdateCoordinator[Optional[MiKettleStatus]]):
                 self._client = client
 
                 if client.is_connected:
-                    self.device = MiKettleProDevice(client, self.token)
+                    self.device = _create_device(self.model, client, self.token, self.mac_address)
                     self.device.register_callback(self._on_device_updated)
                     await self.device.connect()
-                    _LOGGER.info("Connected and authenticated with Mi Kettle Pro")
+                    _LOGGER.info("Connected and authenticated with %s (%s)", self.model.name, self.model.model)
                     self._fail_count = 0
                     self.async_update_listeners()
                     while client.is_connected:
@@ -188,3 +192,23 @@ class MiKettleProCoordinator(DataUpdateCoordinator[Optional[MiKettleStatus]]):
     def _on_device_updated(self):
         """Fired by the device whenever status or presets change."""
         self.async_set_updated_data(self.status)
+
+
+def _driver_class(model: KettleModel) -> type[KettleDevice]:
+    if model.family == FAMILY_SPEC:
+        from .kettle_spec import MiKettleSpecDevice
+        return MiKettleSpecDevice
+    if model.family == FAMILY_LEGACY:
+        from .kettle_legacy import MiKettleLegacyDevice
+        return MiKettleLegacyDevice
+    from .mi_kettle_pro_ble import MiKettleProDevice
+    return MiKettleProDevice
+
+
+def _create_device(model: KettleModel, client, token: str, mac: str) -> KettleDevice:
+    cls = _driver_class(model)
+    if model.family == FAMILY_LEGACY:
+        return cls(client, token, mac=mac, product_id=model.product_id)
+    if model.family == FAMILY_SPEC:
+        return cls(client, token, model=model.model)
+    return cls(client, token)

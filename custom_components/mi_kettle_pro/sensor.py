@@ -20,6 +20,14 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from .const import DOMAIN, CONF_TEMPERATURE_UNIT, MI_ACTION_MAP, MI_ERROR_MAP
 from .coordinator import MiKettleProCoordinator
 from .entity import MiKettleProEntity
+from .kettle_base import (
+    CAP_DONE,
+    CAP_ERROR,
+    CAP_MEMORY,
+    CAP_PRESET_SELECT,
+    CAP_WARM_ELAPSED,
+    CAP_WARM_MODE_RAW,
+)
 
 
 async def async_setup_entry(
@@ -28,19 +36,29 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     coordinator: MiKettleProCoordinator = hass.data[DOMAIN][entry.entry_id]
-    async_add_entities([
+    caps = coordinator.capabilities
+    entities: list[SensorEntity] = [
         MiKettleProStatusSensor(coordinator),
         MiKettleProCurrentTemperatureSensor(coordinator, entry),
-        MiKettleProErrorSensor(coordinator),
-        MiKettleProKeepWarmElapsedSensor(coordinator),
-        # Diagnostics — raw firmware fields, hidden by default.
-        MiKettleProActivePresetSensor(coordinator),
-        MiKettleProWarmModeSensor(coordinator),
-        MiKettleProMemorySensor(coordinator),
-        MiKettleProDoneSensor(coordinator),
+    ]
+    if CAP_ERROR in caps:
+        entities.append(MiKettleProErrorSensor(coordinator))
+    if CAP_WARM_ELAPSED in caps:
+        entities.append(MiKettleProKeepWarmElapsedSensor(coordinator))
+    # Diagnostics — raw firmware fields, hidden by default.
+    if CAP_PRESET_SELECT in caps:
+        entities.append(MiKettleProActivePresetSensor(coordinator))
+    if CAP_WARM_MODE_RAW in caps:
+        entities.append(MiKettleProWarmModeSensor(coordinator))
+    if CAP_MEMORY in caps:
+        entities.append(MiKettleProMemorySensor(coordinator))
+    if CAP_DONE in caps:
+        entities.append(MiKettleProDoneSensor(coordinator))
+    entities += [
         MiKettleProFirmwareVersionSensor(coordinator),
         MiKettleProSignalStrengthSensor(coordinator),
-    ])
+    ]
+    async_add_entities(entities)
 
 
 class _StatusSensor(MiKettleProEntity, SensorEntity):
@@ -65,9 +83,11 @@ class MiKettleProStatusSensor(_StatusSensor):
 
     @property
     def extra_state_attributes(self):
-        if not self.coordinator.status:
-            return None
-        return {"raw_code": self.coordinator.status.status_code}
+        # model/family let the card pick the layout the Mi Home app uses for this kettle.
+        attrs = {"model": self.coordinator.model.model, "family": self.coordinator.model.family}
+        if self.coordinator.status:
+            attrs["raw_code"] = self.coordinator.status.status_code
+        return attrs
 
 
 class MiKettleProCurrentTemperatureSensor(_StatusSensor):
@@ -126,7 +146,8 @@ class MiKettleProActivePresetSensor(_StatusSensor):
     @property
     def native_value(self):
         # gear 0..4 -> preset 1..5
-        return (self.coordinator.status.gear + 1) if self.coordinator.status else None
+        status = self.coordinator.status
+        return status.gear + 1 if status and status.gear is not None else None
 
 
 class MiKettleProWarmModeSensor(_StatusSensor):
@@ -166,7 +187,7 @@ class MiKettleProMemorySensor(_StatusSensor):
 
     @property
     def native_value(self):
-        if not self.coordinator.status:
+        if not self.coordinator.status or self.coordinator.status.memory is None:
             return None
         return "on" if self.coordinator.status.memory else "off"
 
@@ -179,7 +200,7 @@ class MiKettleProDoneSensor(_StatusSensor):
 
     @property
     def native_value(self):
-        if not self.coordinator.status:
+        if not self.coordinator.status or self.coordinator.status.done is None:
             return None
         return "yes" if self.coordinator.status.done else "no"
 

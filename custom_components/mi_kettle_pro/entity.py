@@ -29,7 +29,7 @@ class MiKettleProEntity(CoordinatorEntity[MiKettleProCoordinator]):
             or fields.get("name")
             or "Mi Kettle Pro",
             manufacturer=fields.get("manufacturer") or "Xiaomi",
-            model=fields.get("model") or "Mi Smart Kettle Pro",
+            model=f"{self.coordinator.model.name} ({self.coordinator.model.model})",
             sw_version=self.coordinator.sw_version,
         )
         if fields.get("hw"):

@@ -27,10 +27,11 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from .const import DOMAIN
 from .coordinator import MiKettleProCoordinator
 from .entity import MiKettleProEntity
+from .kettle_base import CAP_ERROR
 
-_HEATING = {1, 2}        # heating, boiling
-_KEEPING_WARM = 3
-_COOLING_DOWN = 4
+_HEATING = {"heating", "boiling"}
+_KEEPING_WARM = "keeping_warm"
+_COOLING_DOWN = "cooling_down"
 BOIL_TEMP_C = 95         # firmware auto-stop is 99–100 °C; margin for sensor lag
 
 EVENT_BOIL_FINISHED = "boil_finished"
@@ -45,13 +46,13 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     coordinator: MiKettleProCoordinator = hass.data[DOMAIN][entry.entry_id]
-    async_add_entities(
-        [
-            MiKettleProHeatingCycleEvent(coordinator),
-            MiKettleProConnectionEvent(coordinator),
-            MiKettleProFaultEvent(coordinator),
-        ]
-    )
+    entities: list[EventEntity] = [
+        MiKettleProHeatingCycleEvent(coordinator),
+        MiKettleProConnectionEvent(coordinator),
+    ]
+    if CAP_ERROR in coordinator.capabilities:
+        entities.append(MiKettleProFaultEvent(coordinator))
+    async_add_entities(entities)
 
 
 class MiKettleProHeatingCycleEvent(MiKettleProEntity, EventEntity):
@@ -85,7 +86,8 @@ class MiKettleProHeatingCycleEvent(MiKettleProEntity, EventEntity):
             self._prev_code = None
             self._peak_temp = 0
             return
-        code, temp = status.status_code, status.current_temperature
+        # Action names are the same for every kettle family; raw codes are not.
+        code, temp = status.action, status.current_temperature or 0
 
         if code in _HEATING:
             if self._prev_code not in _HEATING:

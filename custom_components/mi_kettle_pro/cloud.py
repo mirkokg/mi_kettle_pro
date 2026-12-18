@@ -153,21 +153,13 @@ def normalize_mac(mac: str) -> str | None:
 # firmware: v9-v12 share one plugin and firmware family (Telink TLSR8269).
 # v1-v7 use the older RC4 login, v13-v16 (Telink 8251) use MIoT spec
 # properties instead of AA0x, v19 is Wi-Fi. yunmi.kettle.r* are water dispensers.
-SUPPORTED_MODELS: Final = (
-    "yunmi.kettle.v9",
-    "yunmi.kettle.v10",
-    "yunmi.kettle.v11",
-    "yunmi.kettle.v12",
-)
+# Supported models live in models.py; re-exported here for older imports.
+from .models import SUPPORTED_MODELS, is_supported  # noqa: E402,F401
 
 
 def is_kettle(model: str) -> bool:
     """Any Viomi/Mi kettle, supported or not (not the r* water dispensers)."""
     return model.startswith("yunmi.kettle.v")
-
-
-def is_supported(model: str) -> bool:
-    return model in SUPPORTED_MODELS
 
 
 # --- HTTP -----------------------------------------------------------------

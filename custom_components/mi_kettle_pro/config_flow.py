@@ -6,6 +6,7 @@ import asyncio
 import base64
 import logging
 import re
+import secrets
 from typing import Any
 
 import aiohttp
@@ -31,13 +32,22 @@ from .cloud import (
     CloudError,
     VerificationRequired,
     XiaomiCloud,
-    is_supported,
     normalize_mac,
 )
-from .mi_kettle_pro_ble import MiKettleProDevice
+from .coordinator import _create_device
+from .models import (
+    DEFAULT_MODEL,
+    FAMILY_LEGACY,
+    MODELS,
+    KettleModel,
+    get_model,
+    is_supported,
+    model_from_advertisement,
+)
 from .register import RegisterError, Registration, register
 from .const import (
     DOMAIN,
+    CONF_DEVICE_MODEL,
     CONF_DEVICE_NAME,
     CONF_DEVICE_TOKEN,
     CONF_POLL_INTERVAL,
@@ -53,14 +63,21 @@ CONF_CODE = "code"
 CONF_DEVICE = "device"
 CONF_QR = "qr"
 CONF_ADDRESS = "address"
-# Advertised names of the supported models (from the v9, v10, v11 and v12
-# firmware). v13+ advertise as MiKetv13 but aren't supported.
-KETTLE_NAMES = frozenset({"MiKetv9", "MiKetv10", "MiKetv11", "MiKetv12"})
+MODEL_SELECTOR = selector.SelectSelector(
+    selector.SelectSelectorConfig(
+        options=[
+            selector.SelectOptionDict(value=m.model, label=f"{m.model} ({m.name})")
+            for m in MODELS.values()
+        ],
+        mode=selector.SelectSelectorMode.DROPDOWN,
+    )
+)
 
 STEP_MANUAL_SCHEMA = vol.Schema(
     {
         vol.Required(CONF_MAC): str,
         vol.Required(CONF_DEVICE_TOKEN): str,
+        vol.Required(CONF_DEVICE_MODEL, default=DEFAULT_MODEL): MODEL_SELECTOR,
         vol.Required(CONF_DEVICE_NAME, default=DEFAULT_DEVICE_NAME): str,
     }
 )
@@ -110,6 +127,8 @@ class MiKettleProConfigFlow(ConfigFlow, domain=DOMAIN):
         self._bind_task: asyncio.Task | None = None
         self._bind_error = ""
         self._registration: Registration | None = None
+        # Model recognised from the advertisement or chosen from the account.
+        self._model: KettleModel | None = None
 
     # --- entry point ------------------------------------------------------
 
@@ -117,13 +136,15 @@ class MiKettleProConfigFlow(ConfigFlow, domain=DOMAIN):
         self, discovery_info: BluetoothServiceInfoBleak
     ) -> ConfigFlowResult:
         """A kettle was found by Home Assistant's Bluetooth."""
-        if discovery_info.name not in KETTLE_NAMES:
+        model = model_from_advertisement(discovery_info.name, discovery_info.service_data)
+        if model is None:
             return self.async_abort(reason="not_supported")
         mac = normalize_mac(discovery_info.address) or discovery_info.address
         await self.async_set_unique_id(mac.replace(":", ""))
         self._abort_if_unique_id_configured()
         self._address = mac
-        self.context["title_placeholders"] = {"name": discovery_info.name or mac}
+        self._model = model
+        self.context["title_placeholders"] = {"name": f"{model.name} ({mac})"}
         return await self.async_step_user()
 
     async def async_step_user(
@@ -134,7 +155,10 @@ class MiKettleProConfigFlow(ConfigFlow, domain=DOMAIN):
             step_id="user",
             menu_options=["cloud", "qr", "ble", "manual"],
             description_placeholders={
-                "found": f"Found kettle **{self._address}**.\n\n" if self._address else ""
+                "found": (
+                f"Found **{self._model.name if self._model else 'kettle'}** at **{self._address}**.\n\n"
+                if self._address else ""
+            )
             },
         )
 
@@ -153,13 +177,19 @@ class MiKettleProConfigFlow(ConfigFlow, domain=DOMAIN):
             elif not validate_device_token(token):
                 errors[CONF_DEVICE_TOKEN] = "invalid_device_token_format"
             else:
-                return await self._create(mac, token, user_input[CONF_DEVICE_NAME])
+                return await self._create(
+                    mac, token, user_input[CONF_DEVICE_NAME], user_input[CONF_DEVICE_MODEL]
+                )
 
         return self.async_show_form(
             step_id="manual",
             # Keep what was typed when the form comes back with an error.
             data_schema=self.add_suggested_values_to_schema(
-                STEP_MANUAL_SCHEMA, user_input or {CONF_MAC: self._address or ""}
+                STEP_MANUAL_SCHEMA,
+                user_input or {
+                    CONF_MAC: self._address or "",
+                    CONF_DEVICE_MODEL: self._model.model if self._model else DEFAULT_MODEL,
+                },
             ),
             errors=errors,
         )
@@ -341,7 +371,9 @@ class MiKettleProConfigFlow(ConfigFlow, domain=DOMAIN):
             if mac is None or not validate_device_token(kettle.token):
                 errors["base"] = "incomplete_device"
             else:
-                return await self._create(mac, kettle.token.lower(), user_input[CONF_DEVICE_NAME])
+                return await self._create(
+                    mac, kettle.token.lower(), user_input[CONF_DEVICE_NAME], kettle.model
+                )
 
         configured = {e.unique_id for e in self._async_current_entries()}
         options = []
@@ -380,25 +412,29 @@ class MiKettleProConfigFlow(ConfigFlow, domain=DOMAIN):
 
     # --- without Xiaomi account: bind over Bluetooth -----------------------
 
-    def _nearby_kettles(self) -> dict[str, str]:
-        """MAC -> label for kettles Home Assistant hears that aren't added yet."""
+    def _nearby_kettles(self) -> dict[str, tuple[KettleModel, str]]:
+        """MAC -> (model, label) for kettles Home Assistant hears that aren't added yet."""
         configured = {e.unique_id for e in self._async_current_entries()}
-        found: dict[str, str] = {}
+        found: dict[str, tuple[KettleModel, str]] = {}
         for info in bluetooth.async_discovered_service_info(self.hass, connectable=True):
             mac = normalize_mac(info.address)
-            if not mac or info.name not in KETTLE_NAMES:
+            if not mac:
                 continue
-            if mac.replace(":", "") in configured:
+            model = model_from_advertisement(info.name, info.service_data)
+            if model is None or mac.replace(":", "") in configured:
                 continue
-            found[mac] = f"{info.name} ({mac}, {info.rssi} dBm)"
+            found[mac] = (model, f"{model.name}, {model.model} ({mac}, {info.rssi} dBm)")
         return found
 
     async def async_step_ble(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Choose the kettle to bind and confirm."""
+        nearby = self._nearby_kettles() if self._address is None else {}
         if user_input is not None:
             self._address = self._address or user_input[CONF_ADDRESS]
+            if self._model is None and self._address in nearby:
+                self._model = nearby[self._address][0]
             self._name = user_input[CONF_DEVICE_NAME]
             await self.async_set_unique_id(self._address.replace(":", ""), raise_on_progress=False)
             self._abort_if_unique_id_configured()
@@ -407,12 +443,11 @@ class MiKettleProConfigFlow(ConfigFlow, domain=DOMAIN):
 
         fields: dict[Any, Any] = {}
         if self._address is None:
-            nearby = self._nearby_kettles()
             if not nearby:
                 return self.async_abort(reason="no_kettles_nearby")
             fields[vol.Required(CONF_ADDRESS, default=next(iter(nearby)))] = selector.SelectSelector(
                 selector.SelectSelectorConfig(
-                    options=[selector.SelectOptionDict(value=m, label=l) for m, l in nearby.items()],
+                    options=[selector.SelectOptionDict(value=m, label=l) for m, (_, l) in nearby.items()],
                     mode=selector.SelectSelectorMode.LIST,
                 )
             )
@@ -431,10 +466,16 @@ class MiKettleProConfigFlow(ConfigFlow, domain=DOMAIN):
         client = await establish_connection(
             BleakClientWithServiceCache, ble_device, self._address, max_attempts=3
         )
+        model = self._model or get_model(None)
         try:
-            registration = await register(client)
+            if model.family == FAMILY_LEGACY:
+                # The old Mi login has no separate binding: the kettle keeps the
+                # token of the first login, so a fresh random token is the binding.
+                registration = Registration(token=secrets.token_hex(12), bind_key="", did="")
+            else:
+                registration = await register(client)
             # Prove the new token works before saving it.
-            kettle = MiKettleProDevice(client, registration.token)
+            kettle = _create_device(model, client, registration.token, self._address)
             await kettle.connect()
             if not kettle.is_login:
                 raise RegisterError("the kettle was bound, but the login with the new token failed")
@@ -485,17 +526,25 @@ class MiKettleProConfigFlow(ConfigFlow, domain=DOMAIN):
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         assert self._registration is not None and self._address is not None
-        return await self._create(self._address, self._registration.token, self._name)
+        return await self._create(
+            self._address, self._registration.token, self._name,
+            (self._model or get_model(None)).model,
+        )
 
     # --- shared -----------------------------------------------------------
 
-    async def _create(self, mac: str, token: str, name: str) -> ConfigFlowResult:
+    async def _create(self, mac: str, token: str, name: str, model: str) -> ConfigFlowResult:
         # raise_on_progress=False: a discovery flow for the same kettle may be open.
         await self.async_set_unique_id(mac.replace(":", ""), raise_on_progress=False)
         self._abort_if_unique_id_configured()
         return self.async_create_entry(
             title=self.get_entry_name(),
-            data={CONF_MAC: mac, CONF_DEVICE_TOKEN: token, CONF_DEVICE_NAME: name},
+            data={
+                CONF_MAC: mac,
+                CONF_DEVICE_TOKEN: token,
+                CONF_DEVICE_NAME: name,
+                CONF_DEVICE_MODEL: model,
+            },
         )
 
     @callback
