@@ -13,7 +13,7 @@
       },
       "cloud": {
         "title": "Sign in with Xiaomi account",
-        "description": "Use the account of the Xiaomi Home app the kettle is paired with. The password is only used to sign in and isn't stored. {error}",
+        "description": "Use the account of the Xiaomi Home app the kettle is paired with. The password is only used to sign in and isn't stored.\n\n{error}",
         "data": {
           "username": "Email, phone or Xiaomi ID",
           "password": "Password"
@@ -28,14 +28,14 @@
       },
       "verify": {
         "title": "Verification code",
-        "description": "Xiaomi sent a code to {target}. {error}",
+        "description": "Xiaomi sent a code to `{target}`.\n\n{error}",
         "data": {
           "code": "Code"
         }
       },
       "qr": {
         "title": "Sign in with a QR code",
-        "description": "In the Xiaomi Home app, tap **+** and **Scan**, scan this code and confirm the login. Then click **Submit**. {error}",
+        "description": "In the Xiaomi Home app, tap **+** and **Scan**, scan this code and confirm the login. Then click **Submit**.\n\n{error}",
         "data": {
           "qr": "QR code"
         }
