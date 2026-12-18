@@ -19,7 +19,7 @@ import secrets
 import string
 import time
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Final
 from urllib.parse import parse_qs, quote, urlencode, urljoin, urlparse
 
 import aiohttp
@@ -148,8 +148,26 @@ def normalize_mac(mac: str) -> str | None:
     return ":".join(hexs[i : i + 2] for i in range(0, 12, 2))
 
 
+# Models that speak this integration's protocol (Standard Auth login and the
+# AA01-AA05 settings/status service). Checked against the Mi Home plugins and
+# firmware: v9-v12 share one plugin and firmware family (Telink TLSR8269).
+# v1-v7 use the older RC4 login, v13-v16 (Telink 8251) use MIoT spec
+# properties instead of AA0x, v19 is Wi-Fi. yunmi.kettle.r* are water dispensers.
+SUPPORTED_MODELS: Final = (
+    "yunmi.kettle.v9",
+    "yunmi.kettle.v10",
+    "yunmi.kettle.v11",
+    "yunmi.kettle.v12",
+)
+
+
 def is_kettle(model: str) -> bool:
-    return model.startswith("yunmi.kettle.")
+    """Any Viomi/Mi kettle, supported or not (not the r* water dispensers)."""
+    return model.startswith("yunmi.kettle.v")
+
+
+def is_supported(model: str) -> bool:
+    return model in SUPPORTED_MODELS
 
 
 # --- HTTP -----------------------------------------------------------------
