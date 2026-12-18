@@ -2,31 +2,101 @@
   "config": {
     "step": {
       "user": {
-        "title": "Configure Mi Smart Kettle Pro",
-        "description": "Enter your Mi Smart Kettle Pro device details",
-        "data": {
-          "mac": "MAC Address",
-          "device_token": "Device Token",
-          "device_name": "Device Name",
-          "heat_temperature": "Heating Temperature",
-          "warm_temperature": "Keep Warm Temperature",
-          "poll_interval": "Poll Interval (seconds)",
-          "temperature_unit": "Temperature Unit"
+        "title": "Add Mi Smart Kettle Pro",
+        "description": "{found}The integration needs the kettle's token. Get it from your Xiaomi account, create a new one over Bluetooth, or enter it yourself.",
+        "menu_options": {
+          "cloud": "Sign in with Xiaomi account",
+          "qr": "Sign in with a QR code (Xiaomi Home app)",
+          "ble": "Set up without Xiaomi account (Bluetooth)",
+          "manual": "Enter token and MAC manually"
         }
+      },
+      "cloud": {
+        "title": "Sign in with Xiaomi account",
+        "description": "Use the account of the Xiaomi Home app the kettle is paired with. The password is only used to sign in and isn't stored. {error}",
+        "data": {
+          "username": "Email, phone or Xiaomi ID",
+          "password": "Password"
+        }
+      },
+      "captcha": {
+        "title": "Captcha",
+        "description": "Type the characters from the picture.\n\n{captcha}\n\n{error}",
+        "data": {
+          "code": "Characters"
+        }
+      },
+      "verify": {
+        "title": "Verification code",
+        "description": "Xiaomi sent a code to {target}. {error}",
+        "data": {
+          "code": "Code"
+        }
+      },
+      "qr": {
+        "title": "Sign in with a QR code",
+        "description": "In the Xiaomi Home app, tap **+** and **Scan**, scan this code and confirm the login. Then click **Submit**. {error}",
+        "data": {
+          "qr": "QR code"
+        }
+      },
+      "pick": {
+        "title": "Choose the kettle",
+        "description": "Found {count} kettle(s) on the account. The token and MAC address come from the account.\n\nAll entity IDs are built from the device name; with the default name they start with `mi_kettle_pro`.",
+        "data": {
+          "device": "Kettle",
+          "device_name": "Device name"
+        }
+      },
+      "manual": {
+        "title": "Enter token and MAC",
+        "description": "See the wiki page *Getting the token and MAC* if you don't have them.",
+        "data": {
+          "mac": "MAC address",
+          "device_token": "Device token",
+          "device_name": "Device name"
+        },
+        "data_description": {
+          "mac": "For example A4:C1:38:12:34:56",
+          "device_token": "24 hexadecimal characters",
+          "device_name": "All entity IDs are built from it."
+        }
+      },
+      "ble": {
+        "title": "Set up without Xiaomi account",
+        "description": "Home Assistant binds {kettle} over Bluetooth and creates a new token, like the Xiaomi Home app does when you add a kettle.\n\n**After this the Xiaomi Home app can't control the kettle** until you add it there again (which in turn stops Home Assistant).\n\nPut the kettle on its base, close the Xiaomi Home app, then click **Submit**.",
+        "data": {
+          "address": "Kettle",
+          "device_name": "Device name"
+        },
+        "data_description": {
+          "device_name": "All entity IDs are built from it."
+        }
+      },
+      "ble_failed": {
+        "title": "Binding failed",
+        "description": "{error}\n\nCheck that the kettle is on its base and the Xiaomi Home app is closed, then click **Submit** to try again."
       }
     },
     "error": {
-      "invalid_mac_format": "Invalid MAC address format. Should be 12 characters (with or without separators)",
-      "invalid_device_token_format": "Invalid device token format. Must be a 24-character hexadecimal string",
+      "invalid_mac_format": "Not a MAC address. It has 12 hexadecimal characters, for example A4:C1:38:12:34:56.",
+      "invalid_device_token_format": "The token must be exactly 24 hexadecimal characters.",
       "invalid_poll_interval": "Poll interval must be between 10 and 300 seconds",
-      "invalid_heat_temperature": "Heating temperature must be between 50 and 100°C",
-      "invalid_warm_temperature": "Keep warm temperature must be between 10 and 90°C",
-      "cannot_connect": "[%key:common::config_flow::error::cannot_connect%]",
-      "invalid_auth": "[%key:common::config_flow::error::invalid_auth%]",
-      "unknown": "[%key:common::config_flow::error::unknown%]"
+      "login_failed": "Sign-in failed.",
+      "cannot_connect": "Can't reach the Xiaomi servers.",
+      "qr_not_confirmed": "The login hasn't been confirmed in the app yet. Scan the code, confirm, then click Submit again.",
+      "incomplete_device": "The account has no token or MAC address for this kettle. Enter them manually."
     },
     "abort": {
-      "already_configured": "[%key:common::config_flow::abort::already_configured_device%]"
+      "already_configured": "This kettle is already added.",
+      "cannot_connect": "Can't reach the Xiaomi servers. Try again, or enter the token and MAC manually.",
+      "no_kettles": "No Mi Smart Kettle on this account. Check that you signed in with the account the kettle is paired with in Xiaomi Home.",
+      "no_kettles_nearby": "Home Assistant doesn't hear any Mi Smart Kettle that isn't added yet. Put the kettle on its base, check your Bluetooth adapter or proxy, and try again.",
+      "already_in_progress": "Setup for this kettle is already in progress."
+    },
+    "flow_title": "{name}",
+    "progress": {
+      "bind": "Binding {kettle}. This takes up to a minute."
     }
   },
   "options": {
