@@ -21,8 +21,8 @@ No decompiled Xiaomi code is included here: this page describes the protocols.
 |---|---|---|
 | `yunmi.kettle.v12` | Mi Smart Kettle Pro, global (MJHWSH02YM), 2020 | **Yes**, tested |
 | `yunmi.kettle.v9` | Mi Smart Kettle Pro, China (米家恒温电水壶 Pro, 2nd gen), 2020 | **Yes** (same plugin code and firmware family) |
-| `yunmi.kettle.v10` | Mi Smart Kettle Pro, Hong Kong, 2020 | **Yes** (the v12 firmware is also built for v10) |
-| `yunmi.kettle.v11` | Mi Smart Kettle Pro, Korea, 2020 | **Expected** (same plugin code; no firmware published) |
+| `yunmi.kettle.v10` | Mi Smart Kettle Pro, Hong Kong, 2020 | **Yes** (same firmware and plugin code) |
+| `yunmi.kettle.v11` | Mi Smart Kettle Pro, Korea, 2020 | **Yes** (same firmware and plugin code) |
 
 ### 2. Bluetooth, Standard Auth + MIoT spec over Bluetooth: [Pro gen 2](#pro-gen-2-v13v16): not supported yet
 
@@ -69,7 +69,7 @@ Pro gen 1 and Pro gen 2 look the same and are both sold as "Mi Smart Kettle Pro"
 
 | | Pro gen 1 (v9–v12) | Pro gen 2 (v13–v16) |
 |---|---|---|
-| Bluetooth name | `MiKetv9`, `MiKetv10`, `MiKetv12` (v11 presumably `MiKetv11`) | `MiKetv13` (also on v14) |
+| Bluetooth name | `MiKetv9`, `MiKetv10`, `MiKetv11`, `MiKetv12` | `MiKetv13` (also on v14) |
 | Firmware version in Xiaomi Home | `4.1.0_…` | `2.1.0_…` |
 | Product ID in the `FE95` advertisement | 1497 / 2526 / 2527 / 2528 | 6153 / 6735 / 6736 / 6737 |
 | Chip | Telink TLSR8269 | Telink TLSR8251 |
@@ -82,10 +82,10 @@ Product IDs of all models: v1 131, v2 275, v3 395, v5 738, v7 1116, v9 1497, v10
 
 **Implemented by this integration.** Full details on the wiki: [BLE protocol](https://github.com/mirkokg/mi_kettle_pro/wiki/BLE-protocol).
 
-Evidence: the Xiaomi Home plugins of v9, v10, v11 and v12 have byte-identical code. The v9 (4.1.0_0024) and v12 (4.1.0_0003) firmware contain the same GATT service, Xiaomi Standard Auth and the advertised names; the v12 build also contains `MiKetv10`.
+Evidence: the Xiaomi Home plugins of v9, v10, v11 and v12 have byte-identical code. The firmware of all four (v9 4.1.0_0024; v10, v11, v12 4.1.0_0003, the last three from the Singapore server for v10 and v11) contains the same GATT service, Xiaomi Standard Auth and its model's advertised name. v10, v11 and v12 are the same build apart from the name (the v12 image also carries `MiKetv10`).
 
 - **Chip:** Telink TLSR8269, single chip (Bluetooth and heater control).
-- **Advertising name:** `MiKetv9`, `MiKetv10`, `MiKetv12`.
+- **Advertising name:** `MiKetv9`, `MiKetv10`, `MiKetv11`, `MiKetv12`.
 - **Login:** Xiaomi **Standard Auth** on the `FE95` service: control `0x0010`, data `0x0019`. Token (12 bytes) from the Xiaomi cloud or from binding (ECDH P-256, HKDF `mible-setup-info`); session login with HKDF `mible-login-info` and HMAC-SHA256 signatures.
 - **Data service** `01344736-0000-1000-8000-262837236156`, not encrypted (the login only unlocks it):
 

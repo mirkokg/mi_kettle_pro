@@ -53,8 +53,8 @@ CONF_CODE = "code"
 CONF_DEVICE = "device"
 CONF_QR = "qr"
 CONF_ADDRESS = "address"
-# Advertised names of the supported models (v9-v12 firmware strings; v11's is
-# assumed to follow the pattern). v13+ advertise as MiKetv13 but aren't supported.
+# Advertised names of the supported models (from the v9, v10, v11 and v12
+# firmware). v13+ advertise as MiKetv13 but aren't supported.
 KETTLE_NAMES = frozenset({"MiKetv9", "MiKetv10", "MiKetv11", "MiKetv12"})
 
 STEP_MANUAL_SCHEMA = vol.Schema(
