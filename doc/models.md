@@ -13,7 +13,7 @@ Short answer: **`yunmi.kettle.v9`, `v10`, `v11` and `v12` work.** Everything els
 
 No decompiled Xiaomi code is included here: this page describes the protocols.
 
-Each model ID in the tables below links to that model's MIoT spec on [miot-spec.com](https://home.miot-spec.com) (`https://home.miot-spec.com/p/<model>`). `v4` and `v6` have no product page there, so they link to the search (`/s/`) instead.
+Each model ID in the tables below links to that model's MIoT spec on [miot-spec.com](https://home.miot-spec.com) (`https://home.miot-spec.com/p/<model>`). `v4` and `v6` are not linked: neither has a product page or a MIoT spec entry there.
 
 ## All kettles in the Xiaomi Home app, by protocol
 
@@ -46,9 +46,9 @@ Not yet tested on a real kettle by this project; the login was tested on a real 
 | [`yunmi.kettle.v1`](https://home.miot-spec.com/p/yunmi.kettle.v1) | 米家恒温电水壶 (Mi Smart Kettle), China, 2017 — QN9022 (NXP) |
 | [`yunmi.kettle.v2`](https://home.miot-spec.com/p/yunmi.kettle.v2) | Mi Smart Kettle, global (YM-K1501) — QN9022 (NXP) |
 | [`yunmi.kettle.v3`](https://home.miot-spec.com/p/yunmi.kettle.v3) | Mi Smart Kettle, Taiwan — QN9022 (NXP) |
-| [`yunmi.kettle.v4`](https://home.miot-spec.com/s/yunmi.kettle.v4) | Mi Smart Kettle (no product page) — QN9022 (NXP) |
+| `yunmi.kettle.v4` | Mi Smart Kettle (no product page) — QN9022 (NXP) |
 | [`yunmi.kettle.v5`](https://home.miot-spec.com/p/yunmi.kettle.v5) | Mi Smart Kettle, Korea — QN9022 (NXP) |
-| [`yunmi.kettle.v6`](https://home.miot-spec.com/s/yunmi.kettle.v6) | Viomi Smart Kettle (no product page) — QN9022 (NXP) |
+| `yunmi.kettle.v6` | Viomi Smart Kettle (no product page) — QN9022 (NXP) |
 | [`yunmi.kettle.v7`](https://home.miot-spec.com/p/yunmi.kettle.v7) | Viomi Smart Kettle, global — QN9022 (NXP) |
 
 `v4` is a real but obscure variant (it shares the v1–v5 Mi Home plugin), but Xiaomi publishes no v4 device image — `/home/latest_version` returns no firmware for it in any region — and the shared plugin carries no product ID, so v4's ID can't be recovered from any available source and needs a report from a real device. `v8` is not a product — Xiaomi's registry lists it as an empty entry (no plugin, no firmware), a reserved/abandoned number between the last QN902x kettle (v7) and the first Telink Pro (v9). How the v1–v7 firmware was read, and the default AES key, are in [ota-decryption.md](ota-decryption.md).
