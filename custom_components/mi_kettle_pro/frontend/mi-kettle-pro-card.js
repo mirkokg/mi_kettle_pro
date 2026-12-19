@@ -71,12 +71,15 @@ class MiKettleProLayout extends HTMLElement {
       select: this._config.active_preset || `select.${p}_active_preset`,
       presetTemp: (n) => (this._config.preset_temperatures || [])[n - 1] || `number.${p}_preset_${n}_temperature`,
       presetDur: (n) => (this._config.preset_durations || [])[n - 1] || `number.${p}_preset_${n}_keep_warm_time`,
+      // Boil / Keep warm exist only on kettles with the patched firmware.
+      boil: this._config.boil, keep_warm: this._config.keep_warm,
     };
     // v13-v16 plugin: same screen without the wave animation.
     this._noWaves = this._config.family === "spec";
     this._title = this._config.name || "Mi Smart Kettle Pro";
     this._built = false;
     this._dragging = null;
+    this._busy = {};
   }
 
   set hass(hass) { this._hass = hass; if (!this._built) this._build(); this._update(); }
@@ -148,6 +151,17 @@ class MiKettleProLayout extends HTMLElement {
         .mkp-sheet { position: relative; z-index: 2; background: var(--sheet); border-radius: 16px;
           margin: -30px 10px 10px; padding: 22px 20px 20px; }
         .mkp-h { font-size: 15px; font-weight: 500; color: var(--fg); margin: 0 0 16px; }
+        .mkp-actions { display: flex; gap: 12px; margin: 0 0 22px; }
+        .mkp-act { flex: 1; height: 46px; border-radius: 23px; border: none; padding: 0 12px; background: var(--track);
+          color: var(--fg); font: inherit; font-size: 15px; display: flex; align-items: center; justify-content: center;
+          gap: 8px; cursor: pointer; -webkit-tap-highlight-color: transparent;
+          transition: background .2s, color .2s, opacity .2s, transform .1s; }
+        .mkp-act svg { width: 22px; height: 22px; flex: none; }
+        .mkp-act:active:not([disabled]) { transform: scale(.97); }
+        .mkp-act.on { background: ${ACCENT}; color: #fff; }
+        .mkp-act[disabled] { opacity: .4; cursor: default; }
+        .mkp-act.busy { animation: mkp-pulse 1s ease-in-out infinite; }
+        @keyframes mkp-pulse { 50% { opacity: .55; } }
         .mkp-gears { display: flex; justify-content: space-between; margin-bottom: 20px; }
         .mkp-gear { width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center;
           justify-content: center; cursor: pointer; border: 1px solid #B0B6B8; color: #B0B6B8;
@@ -182,6 +196,10 @@ class MiKettleProLayout extends HTMLElement {
           </div>
         </div>
         <div class="mkp-sheet">
+          ${this._ent.boil || this._ent.keep_warm ? `<div class="mkp-actions">
+            ${this._ent.boil ? `<button class="mkp-act" data-k="boil">${svg("boil")}<span>Boil</span></button>` : ""}
+            ${this._ent.keep_warm ? `<button class="mkp-act" data-k="keep_warm">${svg("cup")}<span>Keep warm</span></button>` : ""}
+          </div>` : ""}
           <div class="mkp-h">Keep warm settings</div>
           <div class="mkp-gears" id="mkp-gears"></div>
           <div class="mkp-row">
@@ -218,8 +236,43 @@ class MiKettleProLayout extends HTMLElement {
       this._gearEls.push(g);
     }
 
+    this._actEls = {};
+    this.querySelectorAll(".mkp-act").forEach((el) => {
+      this._actEls[el.dataset.k] = el;
+      el.addEventListener("click", () => this._press(el.dataset.k));
+    });
+
     this._wire("#mkp-tslider", "temp", (v) => this._call("number", "set_value", { entity_id: this._ent.presetTemp(this._activePreset()), value: v }));
     this._wire("#mkp-dslider", "dur", (v) => this._call("number", "set_value", { entity_id: this._ent.presetDur(this._activePreset()), value: v }));
+  }
+
+  // Like the kettle's buttons: the integration decides from the status whether a
+  // press boils, stops or keeps warm. Pulses until the status changes.
+  _press(k) {
+    if (this._busy[k] || !this._hass) return;
+    const from = this._st(this._ent.status);
+    const done = () => { if (this._busy[k] && this._busy[k].from === from) { clearTimeout(this._busy[k].timer); delete this._busy[k]; this._update(); } };
+    this._busy[k] = { from, timer: setTimeout(done, 5000) };
+    this._update();
+    Promise.resolve(this._hass.callService("button", "press", { entity_id: this._ent[k] })).catch((err) => {
+      done();
+      this.dispatchEvent(new CustomEvent("hass-notification", { bubbles: true, composed: true,
+        detail: { message: (err && err.message) || "The kettle didn't respond" } }));
+    });
+  }
+
+  _updateActions(lvl, raw) {
+    const on = { boil: raw === "heating", keep_warm: ["boiling", "cooling_down", "keeping_warm"].includes(raw) };
+    for (const [k, el] of Object.entries(this._actEls || {})) {
+      const b = this._busy[k];
+      if (b && raw !== b.from) { clearTimeout(b.timer); delete this._busy[k]; }
+      // A button's state is "unknown" until its first press: only "unavailable" disables it.
+      const s = this._st(this._ent[k]);
+      const usable = lvl !== "off" && s !== undefined && s !== "unavailable";
+      el.disabled = !usable;
+      el.classList.toggle("on", usable && on[k]);
+      el.classList.toggle("busy", usable && !!this._busy[k]);
+    }
   }
 
   _wire(sel, key, commit) {
@@ -300,6 +353,7 @@ class MiKettleProLayout extends HTMLElement {
     const raw = this._st(this._ent.status);
     this.querySelector("#mkp-status").textContent =
       lvl === "off" ? "Not connected" : (STATUS_LABEL[raw] || (raw ? raw.replace(/_/g, " ") : ""));
+    this._updateActions(lvl, raw);
 
     const active = this._activePreset();
     for (let n = 1; n <= PRESET_COUNT; n++) {
@@ -352,6 +406,7 @@ const ICON = {
   broken: '<rect x="1.8" y="9.2" width="10" height="5.6" rx="2.8" transform="rotate(-45 6.8 12)"/><rect x="12.2" y="9.2" width="10" height="5.6" rx="2.8" transform="rotate(-45 17.2 12)"/><path d="M11 6.5l-.6-2.2M13.5 7l1.3-1.8M10.5 17l-1.3 1.8M13 17.5l.6 2.2"/>',
   chevron: '<path d="M9.5 6l6 6-6 6"/>',
   kettle: '<path fill="currentColor" stroke="none" d="M7 9h9.5l1.2 9.5a1.5 1.5 0 0 1-1.5 1.7H7.3a1.5 1.5 0 0 1-1.5-1.7zM16.5 10.5l3-1.5.5 1-2.7 2.3zM9 7.3h5.5V9H9z"/><path d="M10 5c-.7-.8.6-1.6 0-2.5M13 5c-.7-.8.6-1.6 0-2.5"/>',
+  boil: '<path d="M8 10.5h7.5l1.8 8.3a1.4 1.4 0 0 1-1.4 1.7H7.6a1.4 1.4 0 0 1-1.4-1.7z"/><path d="M9.8 10.5V8.8h3.9v1.7"/><path d="M16.4 14.2l3-3.4"/><path d="M10.3 6.3c-.7-.8.6-1.5 0-2.6M13.3 6.3c-.7-.8.6-1.5 0-2.6"/>',
   milk: '<path d="M8.5 9h7v10a2.5 2.5 0 0 1-2.5 2.5h-2A2.5 2.5 0 0 1 8.5 19z"/><path d="M9.5 9V6.5h5V9M11 6.5V3.5h2v3"/>',
 };
 const svg = (name, extra = "") =>
@@ -824,6 +879,7 @@ const ENTITY_KEYS = {
   active_preset: "select.active_preset", keep_warm_type: "select.keep_warm_type",
   keep_warm_temperature: "number.keep_warm_temperature", keep_warm_hours: "number.keep_warm_hours",
   no_reboil: "switch.no_reboil", memory: "switch.memory", warm_after_boil: "switch.warm_after_boil",
+  boil: "button.boil", keep_warm: "button.keep_warm",
 };
 // Entity ids for kettles named with the default prefix, used when the registry
 // doesn't give translation keys.

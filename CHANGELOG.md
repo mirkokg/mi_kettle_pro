@@ -2,6 +2,14 @@
 
 Notable changes to this integration. Full notes for each version are on the [releases page](https://github.com/mirkokg/mi_kettle_pro/releases).
 
+## [0.10.0-beta.2] - 2026-12-19
+
+### Changed
+- The Boil and Keep warm buttons are only created once the kettle has reported a patched firmware. Kettles on stock firmware no longer get two unavailable buttons.
+
+### Added
+- Dashboard card: Boil and Keep warm on the Mi Smart Kettle Pro screen when the buttons exist. They light up while boiling or keeping warm and pulse after a press until the status changes.
+
 ## [0.10.0-beta.1] - 2026-12-19
 
 Pre-release from the `feat/patched-firmware-buttons` branch: only useful with the patched kettle firmware.

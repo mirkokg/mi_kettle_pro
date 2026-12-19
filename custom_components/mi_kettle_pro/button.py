@@ -1,9 +1,9 @@
 """Button platform: Boil and Keep warm (patched firmware only).
 
 The buttons act like the kettle's own two buttons (see remote_buttons.py).
-They are created for Mi Smart Kettle Pro v9-v12 and are available only while
-the connected kettle runs a patched firmware that understands the command:
-stock firmware has no Bluetooth command that starts or stops heating.
+Stock firmware has no Bluetooth command that starts or stops heating, so the
+buttons are only created once a Mi Smart Kettle Pro v9-v12 has reported a
+patched firmware. They are available only while the connected kettle runs one.
 """
 from __future__ import annotations
 
@@ -11,8 +11,9 @@ import logging
 
 from homeassistant.components.button import ButtonEntity
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import DOMAIN
@@ -32,10 +33,36 @@ async def async_setup_entry(
     coordinator: MiKettleProCoordinator = hass.data[DOMAIN][entry.entry_id]
     if CAP_REMOTE_BUTTONS not in coordinator.capabilities:
         return
-    async_add_entities([
-        MiKettleProBoilButton(coordinator),
-        MiKettleProKeepWarmButton(coordinator),
-    ])
+    registry = er.async_get(hass)
+    added = False
+
+    @callback
+    def _add_if_patched() -> None:
+        # The firmware version is read at connect. Buttons created before are
+        # added again right away, so they don't go missing after a restart.
+        nonlocal added
+        if added:
+            return
+        device = coordinator.device
+        known = any(
+            registry.async_get_entity_id("button", DOMAIN, _unique_id(coordinator.mac_address, b))
+            for b in (BUTTON_BOIL, BUTTON_KEEP_WARM)
+        )
+        if not known and not (device and device.remote_commands):
+            return
+        added = True
+        async_add_entities([
+            MiKettleProBoilButton(coordinator),
+            MiKettleProKeepWarmButton(coordinator),
+        ])
+
+    _add_if_patched()
+    if not added:
+        entry.async_on_unload(coordinator.async_add_listener(_add_if_patched))
+
+
+def _unique_id(mac: str, button: str) -> str:
+    return f"{mac}_{button}_button"
 
 
 class _KettleButton(MiKettleProEntity, ButtonEntity):
@@ -44,7 +71,7 @@ class _KettleButton(MiKettleProEntity, ButtonEntity):
 
     @property
     def unique_id(self):
-        return f"{self._mac}_{self._button}_button"
+        return _unique_id(self._mac, self._button)
 
     @property
     def available(self) -> bool:

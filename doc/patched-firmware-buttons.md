@@ -2,13 +2,15 @@
 
 The stock firmware of the Mi Smart Kettle Pro has no Bluetooth command that starts or stops heating. A patched firmware for the **v9–v12** kettles adds one. On a kettle running it, the integration creates two buttons that work like the kettle's own buttons.
 
-The patched firmware is not part of this repository. On any other firmware the two buttons stay **unavailable** and send nothing.
+The patched firmware is not part of this repository. The buttons are created only after the kettle has reported a patched firmware version, so kettles on stock firmware never get them. The dashboard card shows them above the keep-warm settings whenever they exist.
+
+If you flash a kettle back to stock firmware, the buttons stay but are **unavailable** and send nothing. Delete them on the device page if you don't want them.
 
 | Firmware (Firmware version sensor) | Boil | Keep warm |
 |---|---|---|
 | `4.1.0_P004` | start and stop | yes |
 | `4.1.0_P003` | start only | unavailable |
-| anything else, stock `4.1.0_0003` included | unavailable | unavailable |
+| anything else, stock `4.1.0_0003` included | not created | not created |
 
 ## What the buttons do
 
@@ -27,6 +29,9 @@ Keep warm uses the preset that is active on the kettle (the **Active preset** se
 On a keep-warm start the kettle spends about 2 s choosing the temperature. During that time it still reports `idle`, and then `boiling` while it heats up, `cooling_down` and `keeping_warm`.
 
 A press waits up to 2 s until the status shows the change. So pressing **Boil** twice boils and then stops, the same as on the kettle.
+
+### In the dashboard card
+The Mi Smart Kettle Pro screen of the card shows **Boil** and **Keep warm** above the keep-warm settings. A button lights up while it is active: Boil while the kettle boils, Keep warm during the whole keep-warm cycle. After a press, the button pulses until the status changes. Errors appear as a notification at the bottom of the screen.
 
 ### Differences from the kettle's buttons
 - On the kettle, pressing keep warm again within 2 s steps to the next preset. The **Keep warm** button does nothing in that window. Pick the preset with the **Active preset** select instead.
