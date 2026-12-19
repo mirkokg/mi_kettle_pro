@@ -7,7 +7,7 @@ Short answer: **`yunmi.kettle.v9`, `v10`, `v11` and `v12` work.** Everything els
 ## How this was checked (December 2026)
 
 - **Which kettles exist:** every model with a kettle spec in Xiaomi's public MIoT spec registry (`miot-spec.org`, 94 models, most of them unreleased test entries), every product found by searching the [miot-spec.com](https://home.miot-spec.com) product directory, and every `yunmi.kettle.v*`, `yunmi.kettle.r*`, `xiaomi.kettle.v*` and `viomi.kettle.v*` name up to 30. A model counts as "in the Xiaomi Home app" if Xiaomi's plugin service returns a device plugin for it.
-- **Protocol:** the Xiaomi Home device plugin of every model (downloaded from Xiaomi's servers), the latest firmware of every Bluetooth model, and the published MIoT specs. The plugins of the older models are readable JavaScript. Newer plugins (v13 and later) are encrypted, so for those the firmware and the spec are the evidence.
+- **Protocol:** the Xiaomi Home device plugin of every model (downloaded from Xiaomi's servers), the latest firmware of every Bluetooth model, and the published MIoT specs. All plugins are readable JavaScript. In the v13–v16 bundles the module sources sit between NUL bytes, so they need splitting first; they are not encrypted.
 - **Product names, chips and release dates:** the miot-spec.com product directory.
 - **Spec over Bluetooth (v13–v16):** the Xiaomi Home Android app, which implements the transport.
 
@@ -226,7 +226,7 @@ The app never reads `AA01`, `AA04` or `AA05`: every setting comes back in the `A
 
 Same name and look as Pro gen 1, new electronics (Telink TLSR8251, 2022 and later). Supported as beta since 0.9.0 (`kettle_spec.py`). The kettle has **no `AA0x` data service**; everything goes through MIoT spec properties.
 
-Evidence: v13 (2.1.0_0030) and v14 (2.1.0_0029) firmware: Standard Auth labels and P-256 constants present, no `AA01`–`AA05` characteristic table, spec property handling, advertised name `MiKetv13` in both. The released MIoT specs of v13–v16. The plugins are encrypted.
+Evidence: v13 (2.1.0_0030) and v14 (2.1.0_0029) firmware: Standard Auth labels and P-256 constants present, no `AA01`–`AA05` characteristic table, spec property handling, advertised name `MiKetv13` in both. The released MIoT specs of v13–v16. The v13–v16 plugins (the same project for all four; v15's bundle is identical to v14's), which read and write the same 17 properties.
 
 - **Login:** Xiaomi **Standard Auth**, like Pro gen 1 (the firmware has `mible-setup-info`, `mible-login-info` and the P-256 constants). This integration's login and binding code should work unchanged.
 - **Transport for properties:** Xiaomi "BLE spec v2", taken from the Xiaomi Home app (Android) and matching what [opravdin/hass-yunmi-kettle-ble](https://github.com/opravdin/hass-yunmi-kettle-ble) captured from a real v14. What the real kettle adds:

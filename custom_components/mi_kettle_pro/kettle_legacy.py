@@ -183,11 +183,13 @@ class MiKettleLegacyDevice(KettleDevice):
                     "the kettle did not accept the token; check the token and the kettle model"
                 )
             await self._client.write_gatt_char(UUID_AUTH, cipher(self._token, KEY2), response=True)
-            version = await self._client.read_gatt_char(UUID_VERSION)
+            # The version is only shown on the device page. The Mi Home plugins never
+            # read FE95 0004, so a kettle without it must not fail the connection.
             try:
+                version = await self._client.read_gatt_char(UUID_VERSION)
                 self.sw_version = bytes(version).decode("ascii", "ignore").strip("\x00") or None
-            except Exception:  # noqa: BLE001
-                pass
+            except Exception as err:  # noqa: BLE001
+                _LOGGER.debug("no firmware version from FE95 0004: %s", err)
         finally:
             try:
                 await self._client.stop_notify(UUID_AUTH)
