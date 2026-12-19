@@ -2,7 +2,7 @@
 
 Notable changes to this integration. Full notes for each version are on the [releases page](https://github.com/mirkokg/mi_kettle_pro/releases).
 
-## [0.10.1-beta.1] - 2026-12-20
+## [0.10.1] - 2026-12-20
 
 ### Changed
 - Mi Smart Kettle Pro (v9–v12): a preset can keep warm for up to **24 h** (was 12 h). The Xiaomi Home app stops at 12 h, but the firmware accepts longer times: its preset write stores the duration as it is and counts the keep-warm time without a 12 h limit (checked in the v9, v10, v11 and v12 firmware). The card's Duration slider follows. v13–v16 stay at 12 h.
