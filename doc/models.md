@@ -10,6 +10,7 @@ Short answer: **`yunmi.kettle.v9`, `v10`, `v11` and `v12` work.** Everything els
 - **Protocol:** the Xiaomi Home device plugin of every model (downloaded from Xiaomi's servers), the latest firmware of every Bluetooth model, and the published MIoT specs. All plugins are readable JavaScript. In the v13–v16 bundles the module sources sit between NUL bytes, so they need splitting first; they are not encrypted.
 - **Product names, chips and release dates:** the miot-spec.com product directory.
 - **Spec over Bluetooth (v13–v16):** the Xiaomi Home Android app, which implements the transport.
+- **Drivers against the plugins (19 December 2026):** each driver was compared field by field with its models' plugins: characteristics, status bytes, units, value types, settings writes, and what the plugin does on connect. The results are in each family's section below. The plugins don't contain the login (the Xiaomi Home app does it), so the evidence for the login is the firmware and the community projects that tested it on real kettles.
 
 No decompiled Xiaomi code is included here: this page describes the protocols.
 
@@ -153,7 +154,7 @@ The Viomi `yunmi.kettle.r*` dispensers all report the same versions (1.3.9 in Ch
 
 **Implemented by this integration.** Full details on the wiki: [BLE protocol](https://github.com/mirkokg/mi_kettle_pro/wiki/BLE-protocol).
 
-Evidence: the Xiaomi Home plugins of v9, v10, v11 and v12 have byte-identical code. The firmware of all four (v9 4.1.0_0024; v10, v11, v12 4.1.0_0003, the last three from the Singapore server for v10 and v11) contains the same GATT service, Xiaomi Standard Auth and its model's advertised name. v10, v11 and v12 are the same build apart from the name (the v12 image also carries `MiKetv10`).
+Evidence: the Xiaomi Home plugins of v9, v10, v11 and v12 have byte-identical code. The firmware of all four (v9 4.1.0_0024; v10, v11, v12 4.1.0_0003, the last three from the Singapore server for v10 and v11) contains the same GATT service, Xiaomi Standard Auth and its model's advertised name. v10, v11 and v12 are the same build apart from the name (the v12 image also carries `MiKetv10`). The plugin's only model-specific code picks the privacy policy and licence text, and the product IDs below match Xiaomi's product pages.
 
 - **Chip:** Telink TLSR8269, single chip (Bluetooth and heater control).
 - **Advertising name:** `MiKetv9`, `MiKetv10`, `MiKetv11`, `MiKetv12`.
@@ -205,10 +206,10 @@ The app never reads `AA01`, `AA04` or `AA05`: every setting comes back in the `A
 
 | Byte | Meaning |
 |---|---|
-| 0 | status (0 idle, 1 heating, 2 cooling down, 3 keeping warm; v6/v7 also 5 keeping warm) |
+| 0 | status (0 idle, 1 heating, 2 cooling down, 3 keeping warm; v6/v7 also 5 keeping warm and 4 error) |
 | 1 | last button (1 boil, 2 keep warm, 255 none); not used by the apps |
 | 2 | target reached (with status 2 the app shows keeping warm instead of cooling) |
-| 3 | error: 1 heating error, 2 sensor error, 4 boil dry |
+| 3 | error: 1 heating error, 2 sensor error, 4 boil dry (v6/v7: a bitmask of these) |
 | 4 | keep-warm temperature °C |
 | 5 | current temperature °C |
 | 6 | keep-warm type: 0 boil, then cool down to the temperature; 1 warm up to it without boiling |
@@ -216,6 +217,12 @@ The app never reads `AA01`, `AA04` or `AA05`: every setting comes back in the `A
 | 9 | "do not boil again" flag |
 | 10 | keep-warm time setting, half-hours |
 | 11 | "Extended warm up" (keep warm after lifting) |
+
+Checked against both plugins (December 2026), beyond the table above:
+- The v6/v7 plugin also knows status 4, shown as "Error", and decodes the error byte as a bitmask of the bits 1, 2 and 4, so several faults can show at once. The integration shows a code it doesn't know as `unknown` and keeps the value in `raw_code`.
+- An 11-byte packet has no byte 11: the v1–v5 app then shows "Extended warm up" on, the v6/v7 app off. The integration reports it as unknown.
+- Both apps show "Boiling" while heating from 98 °C (v1–v5 also at 100 °C in any state); the integration reports `heating`. Both show "Do not boil again" only when the keep-warm type is 0.
+- On connect the plugins only enable `AA02` notifications and read the firmware version from `2A28`: no init writes, time sync, keepalive or polling. The integration reads the version from `FE95` `0004` instead and connects without it if a kettle doesn't have it.
 
 - **OTA:** Xiaomi/NXP-style OTA service `FEE8`, characteristics `003784CF-F7E3-55B4-6C4C-9FD140100A16` and `013784CF-…`.
 - **In this integration:** `kettle_legacy.py`. No presets: one keep-warm temperature and duration. There is no command to start heating.
@@ -275,7 +282,15 @@ Evidence: v13 (2.1.0_0030) and v14 (2.1.0_0029) firmware: Standard Auth labels a
 
 How the app shows the status: 1 and 2 as heating (boiling from 98 °C), 3 as keeping warm (with the time from 3.5), 4 as cooling down. There is no action and no writable property that starts heating.
 
+What the plugins do (checked against all four, December 2026):
+- They don't use GATT directly but the Xiaomi Home app's spec API (`getPropertiesValue` / `setPropertiesValue`), so the framing and the login can't be checked against them.
+- Writes use uint8 for every property (bool for 3.2) on every model, durations as half-hours. The integration writes the same types.
+- On connect they subscribe to property changes through the app (`subscribeMessages`), read the 17 properties in one batch, then rely on change notifications: no polling, keepalive or time sync. Whether the subscription sends anything to the kettle isn't visible in the plugin; the integration doesn't send one.
+- App ranges: preset temperature 40–90 °C in 5 °C steps, duration 0.5–12 h in 0.5 h steps. The app refuses two presets with the same temperature, and shows an error when a write fails. The integration allows 1 °C steps and only notices a failed write when the kettle doesn't echo the new value.
+
 - **In this integration:** the same entities as Pro gen 1, without the reboil switch. Discovery name `MiKetv13` (all four models), product IDs 6153, 6735, 6736, 6737.
+
+- **Known gap:** the login sends the app signature as one 34-byte packet, which needs an ATT MTU of at least 37. Pro gen 1 sends it as two 20-byte parcels. Home Assistant's usual Bluetooth adapters and proxies negotiate a larger MTU, and the code this comes from worked on a real v14.
 
 ---
 
