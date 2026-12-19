@@ -64,17 +64,11 @@
       }
     },
     "button": {
-      "heat": {
-        "name": "加热"
+      "boil": {
+        "name": "烧水"
       },
-      "warm": {
+      "keep_warm": {
         "name": "保温"
-      },
-      "turn_off_heat": {
-        "name": "终止加热"
-      },
-      "turn_off_keep_warm": {
-        "name": "关闭保温"
       }
     },
     "time": {

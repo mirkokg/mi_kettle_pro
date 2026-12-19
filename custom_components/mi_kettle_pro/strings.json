@@ -246,6 +246,14 @@
       "connected": {
         "name": "Connected"
       }
+    },
+    "button": {
+      "boil": {
+        "name": "Boil"
+      },
+      "keep_warm": {
+        "name": "Keep warm"
+      }
     }
   }
 }
