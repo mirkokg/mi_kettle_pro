@@ -59,6 +59,7 @@ from .remote_buttons import (
     SELECTION_WINDOW_S,
     SETTLE_TIMEOUT_S,
     STATUS_IDLE,
+    STOP_GAP_S,
     STOP_TIMEOUT_S,
     ButtonError,
     plan_boil,
@@ -255,10 +256,14 @@ class MiKettleProDevice(KettleDevice):
                 # so a quick second press sees the new state like the real button.
                 more = i + 1 < len(plan)
                 if cmd == CMD_STOP:
+                    self._keep_warm_sent = None
                     stopped = await self._wait_status(
                         lambda c: c == STATUS_IDLE, STOP_TIMEOUT_S if more else SETTLE_TIMEOUT_S)
-                    if more and not stopped:
-                        raise ButtonError("The kettle did not stop, so keep warm was not started")
+                    if more:
+                        if not stopped:
+                            what = "boiling" if plan[i + 1] == CMD_BOIL else "keep warm"
+                            raise ButtonError(f"The kettle did not stop, so {what} was not started")
+                        await asyncio.sleep(STOP_GAP_S)
                 elif cmd == CMD_BOIL:
                     await self._wait_status(lambda c: c != STATUS_IDLE, SETTLE_TIMEOUT_S)
 

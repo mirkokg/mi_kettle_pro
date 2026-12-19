@@ -2,6 +2,13 @@
 
 Notable changes to this integration. Full notes for each version are on the [releases page](https://github.com/mirkokg/mi_kettle_pro/releases).
 
+## [0.10.0-beta.3] - 2026-12-19
+
+### Changed
+- **Boil** during keep warm now switches to boiling instead of only stopping, just as **Keep warm** during a boil switches to keep warm. This includes the first 2 s after a Keep warm press. Boil during a boil still stops.
+- After a stop that is followed by another mode, the integration pauses briefly so the kettle doesn't drop the second command.
+- Card: a button keeps pulsing until its press has finished, also through the idle step of a switch.
+
 ## [0.10.0-beta.2] - 2026-12-19
 
 ### Changed

@@ -153,8 +153,8 @@ entity: sensor.kitchen_kettle_status
 | Heating cycle | event | `heating_started`, `boil_finished`, `target_reached`, `stopped`; attributes `temperature`, `peak_temperature` (end events) |
 | Connection | event | `connected`, `disconnected` |
 | Fault event | event | `fault`, `fault_cleared`; attributes `error`, `raw_code`, `temperature` |
-| Boil | button | patched firmware only (v9–v12; created once the kettle reports it): boil when idle, stop when heating or keeping warm ([doc](doc/patched-firmware-buttons.md)) |
-| Keep warm | button | patched firmware only (v9–v12): keep warm at the active preset when idle, off when keeping warm |
+| Boil | button | patched firmware only (v9–v12; created once the kettle reports it): boil when idle, stop when boiling, switch from keep warm to boiling ([doc](doc/patched-firmware-buttons.md)) |
+| Keep warm | button | patched firmware only (v9–v12): keep warm at the active preset when idle, off when keeping warm, switch from boiling to keep warm |
 | Connected | binary_sensor (diagnostic) | BLE link up and logged in. A disconnect can mean a lifted kettle, a power cut, range or another client |
 | Active preset, Warm mode (raw), Memory, Cycle complete, Firmware version | sensor (diagnostic) | raw firmware fields |
 | Signal strength | sensor (diagnostic, disabled by default) | advertisement RSSI |

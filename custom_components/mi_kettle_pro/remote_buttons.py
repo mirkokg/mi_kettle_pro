@@ -12,19 +12,22 @@ and it strips the tag again before the setting is saved:
     0xB0 | warmMode   stop       acts while boiling or in any keep-warm phase
     0xC0 | warmMode   keep warm  acts only when idle, at the preset in byte 0
 
-The two buttons copy what the kettle's own buttons do. The kettle only reports
-a remapped status, so the choice is made from that (status codes as in
+The two buttons act like the kettle's own buttons, except that each one
+switches over from the other mode instead of only stopping it. The kettle only
+reports a remapped status, so the choice is made from that (status codes as in
 const.MI_ACTION_MAP):
 
     Boil       idle                          -> boil
-               heating / any keep-warm phase -> stop
-    Keep warm  idle                          -> keep warm at the active preset
+               heating (a boil)              -> stop
                boiling / cooling down /
-               keeping warm (keep-warm cycle) -> stop (keep warm off)
+               keeping warm (keep-warm cycle) -> stop, then boil
+    Keep warm  idle                          -> keep warm at the active preset
+               keep-warm cycle               -> stop (keep warm off)
                heating (a boil)              -> stop, then keep warm
 
-One kettle behaviour is not copied: pressing keep warm again within 2 s steps
-to the next preset. Choose the preset with the preset select instead.
+On the kettle itself, boil stops keep warm, and keep warm during a boil does
+nothing. Pressing keep warm again within 2 s steps to the next preset on the
+kettle; that is not copied: choose the preset with the preset select instead.
 
 This module has no Home Assistant imports, so the logic can be tested alone.
 """
@@ -52,8 +55,12 @@ FIRMWARE_COMMANDS: Final = {
 # After a keep-warm start the kettle spends ~2 s choosing the temperature and
 # keeps reporting its previous status (idle). Treat that window as "running".
 SELECTION_WINDOW_S: Final = 3.0
-# How long to wait for the kettle to report idle between stop and keep warm.
+# How long to wait for the kettle to report idle between stop and the next mode.
 STOP_TIMEOUT_S: Final = 5.0
+# Pause after a stop before the next command. The firmware drops a command that
+# arrives while the previous one is still pending, and right after a keep-warm
+# start the status is already idle, so it can't confirm the stop.
+STOP_GAP_S: Final = 0.5
 # How long a press waits for the status to show its effect, so a quick second
 # press sees the new state. Not an error if it doesn't (e.g. the kettle ignored it).
 SETTLE_TIMEOUT_S: Final = 2.0
@@ -92,7 +99,10 @@ def plan_boil(status_code: int | None, error_code: int | None, selecting: bool) 
     _check(status_code, error_code)
     if status_code == STATUS_IDLE and not selecting:
         return [CMD_BOIL]
-    return [CMD_STOP]
+    if status_code == STATUS_HEATING:
+        return [CMD_STOP]
+    # Keep warm is running (or just starting): switch to boiling.
+    return [CMD_STOP, CMD_BOIL]
 
 
 def plan_keep_warm(status_code: int | None, error_code: int | None, selecting: bool) -> list[str]:

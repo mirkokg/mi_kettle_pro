@@ -247,15 +247,20 @@ class MiKettleProLayout extends HTMLElement {
   }
 
   // Like the kettle's buttons: the integration decides from the status whether a
-  // press boils, stops or keeps warm. Pulses until the status changes.
+  // press boils, stops, keeps warm or switches over. The button pulses until the
+  // press has finished and the status has changed (a switch goes through idle).
   _press(k) {
     if (this._busy[k] || !this._hass) return;
-    const from = this._st(this._ent.status);
-    const done = () => { if (this._busy[k] && this._busy[k].from === from) { clearTimeout(this._busy[k].timer); delete this._busy[k]; this._update(); } };
-    this._busy[k] = { from, timer: setTimeout(done, 5000) };
+    const b = { from: this._st(this._ent.status), settled: false };
+    const clear = () => { if (this._busy[k] === b) { clearTimeout(b.timer); delete this._busy[k]; this._update(); } };
+    b.timer = setTimeout(clear, 10000);
+    this._busy[k] = b;
     this._update();
-    Promise.resolve(this._hass.callService("button", "press", { entity_id: this._ent[k] })).catch((err) => {
-      done();
+    Promise.resolve(this._hass.callService("button", "press", { entity_id: this._ent[k] })).then(() => {
+      b.settled = true;
+      if (this._busy[k] === b) this._update();
+    }, (err) => {
+      clear();
       this.dispatchEvent(new CustomEvent("hass-notification", { bubbles: true, composed: true,
         detail: { message: (err && err.message) || "The kettle didn't respond" } }));
     });
@@ -265,7 +270,7 @@ class MiKettleProLayout extends HTMLElement {
     const on = { boil: raw === "heating", keep_warm: ["boiling", "cooling_down", "keeping_warm"].includes(raw) };
     for (const [k, el] of Object.entries(this._actEls || {})) {
       const b = this._busy[k];
-      if (b && raw !== b.from) { clearTimeout(b.timer); delete this._busy[k]; }
+      if (b && b.settled && raw !== b.from) { clearTimeout(b.timer); delete this._busy[k]; }
       // A button's state is "unknown" until its first press: only "unavailable" disables it.
       const s = this._st(this._ent[k]);
       const usable = lvl !== "off" && s !== undefined && s !== "unavailable";

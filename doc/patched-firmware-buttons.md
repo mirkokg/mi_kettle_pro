@@ -14,12 +14,13 @@ If you flash a kettle back to stock firmware, the buttons stay but are **unavail
 
 ## What the buttons do
 
-The kettle reports its state as the **Status** sensor. Each press does what the kettle's own button does in that state.
+The kettle reports its state as the **Status** sensor. Each press acts on that state like the kettle's own buttons, except that each button also switches over from the other mode.
 
 | Button | Status when pressed | Result |
 |---|---|---|
 | **Boil** | `idle` | boils |
-| **Boil** | `heating`, `boiling`, `cooling_down`, `keeping_warm` | stops (kettle goes idle) |
+| **Boil** | `heating` (a boil) | stops (kettle goes idle) |
+| **Boil** | `boiling`, `cooling_down`, `keeping_warm` (the keep-warm cycle) | stops keep warm, then boils |
 | **Keep warm** | `idle` | keeps warm at the **active preset** |
 | **Keep warm** | `boiling`, `cooling_down`, `keeping_warm` (the keep-warm cycle) | keep warm off |
 | **Keep warm** | `heating` (a boil) | stops the boil, then keeps warm |
@@ -28,19 +29,20 @@ Keep warm uses the preset that is active on the kettle (the **Active preset** se
 
 On a keep-warm start the kettle spends about 2 s choosing the temperature. During that time it still reports `idle`, and then `boiling` while it heats up, `cooling_down` and `keeping_warm`.
 
-A press waits up to 2 s until the status shows the change. So pressing **Boil** twice boils and then stops, the same as on the kettle.
+A press waits up to 2 s until the status shows the change. So pressing **Boil** twice boils and then stops, the same as on the kettle. A switch from one mode to the other stops the kettle first, waits until it reports idle, pauses briefly, then starts the other mode; it takes about 1–2 s.
 
 ### In the dashboard card
-The Mi Smart Kettle Pro screen of the card shows **Boil** and **Keep warm** above the keep-warm settings. A button lights up while it is active: Boil while the kettle boils, Keep warm during the whole keep-warm cycle. After a press, the button pulses until the status changes. Errors appear as a notification at the bottom of the screen.
+The Mi Smart Kettle Pro screen of the card shows **Boil** and **Keep warm** above the keep-warm settings. A button lights up while it is active: Boil while the kettle boils, Keep warm during the whole keep-warm cycle. After a press, the button pulses until the press has finished and the status has changed. Errors appear as a notification at the bottom of the screen.
 
 ### Differences from the kettle's buttons
+- On the kettle, boil only stops keep warm, and keep warm does nothing during a boil. The buttons switch to the other mode instead. This includes the first 2 s after a Keep warm press: **Boil** then switches to boiling.
 - On the kettle, pressing keep warm again within 2 s steps to the next preset. The **Keep warm** button does nothing in that window. Pick the preset with the **Active preset** select instead.
 - When the kettle reports a fault, both buttons refuse with an error.
-- The kettle beeps for each command. "Boil → keep warm" therefore beeps twice: one stop and one start.
+- The kettle beeps for each command. A switch between boil and keep warm therefore beeps twice: one stop and one start.
 
 ## Using them in automations
 
-The buttons are ordinary `button` entities: call `button.press`. Because each button toggles, check the **Status** sensor first if an automation must only start, never stop:
+The buttons are ordinary `button` entities: call `button.press`. Because a press can also stop the kettle, check the **Status** sensor first if an automation must only start, never stop:
 
 ```yaml
 action:
