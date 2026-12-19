@@ -2,29 +2,21 @@
 
 Notable changes to this integration. Full notes for each version are on the [releases page](https://github.com/mirkokg/mi_kettle_pro/releases).
 
-## [0.10.0-beta.3] - 2026-12-19
+## [0.10.0] - 2026-12-19
 
-### Changed
-- **Boil** during keep warm now switches to boiling instead of only stopping, just as **Keep warm** during a boil switches to keep warm. This includes the first 2 s after a Keep warm press. Boil during a boil still stops.
-- After a stop that is followed by another mode, the integration pauses briefly so the kettle doesn't drop the second command.
-- Card: a button keeps pulsing until its press has finished, also through the idle step of a switch.
-
-## [0.10.0-beta.2] - 2026-12-19
-
-### Changed
-- The Boil and Keep warm buttons are only created once the kettle has reported a patched firmware. Kettles on stock firmware no longer get two unavailable buttons.
+**Boil** and **Keep warm** buttons for a Mi Smart Kettle Pro running the patched firmware, and fixes from checking every supported model against its Xiaomi Home plugin. Kettles on stock firmware get the fixes and no new entities. Same content as the pre-releases 0.10.0-beta.1 to beta.3, plus the fixes.
 
 ### Added
-- Dashboard card: Boil and Keep warm on the Mi Smart Kettle Pro screen when the buttons exist. They light up while boiling or keeping warm and pulse after a press until the status changes.
+- **Boil** and **Keep warm** buttons for a Mi Smart Kettle Pro (v12) running the patched firmware (`4.1.0_P004`; `4.1.0_P003` can only start boiling). They are created only once the kettle reports that firmware, so kettles on stock firmware never get them. They act like the kettle's own buttons, and each one also switches over from the other mode: Boil during keep warm switches to boiling, Keep warm during a boil switches to keep warm. See [doc/patched-firmware-buttons.md](https://github.com/mirkokg/mi_kettle_pro/blob/main/doc/patched-firmware-buttons.md).
+- Dashboard card: Boil and Keep warm on the Mi Smart Kettle Pro screen when the buttons exist. They light up while boiling or keeping warm, and pulse until a press has finished.
 
-## [0.10.0-beta.1] - 2026-12-19
-
-Pre-release from the `feat/patched-firmware-buttons` branch: only useful with the patched kettle firmware.
-
-### Added
-- **Boil** and **Keep warm** buttons for Mi Smart Kettle Pro v9–v12 running the patched firmware (`4.1.0_P004`; Boil can only start on `4.1.0_P003`). They act like the kettle's own buttons. On any other firmware they are unavailable and send nothing. See [doc/patched-firmware-buttons.md](https://github.com/mirkokg/mi_kettle_pro/blob/main/doc/patched-firmware-buttons.md).
+### Fixed
+- Status and Fault sensors stopped updating when a kettle sent a code the integration doesn't know (e.g. the Viomi kettle's error bitmask or status 4). Such a code now shows as unknown; `raw_code` keeps the value.
+- Mi Smart Kettle Pro 2022 (v13–v16): settings are written as 1-byte values, as the Xiaomi Home app sends them. The keep-warm time of a preset was written as a 2-byte value when the kettle reported it that way.
+- Mi Kettle / Viomi Kettle (v1–v7): a kettle that doesn't report its firmware version no longer fails to connect.
 
 ### Changed
+- README and doc/models.md: how the drivers were checked against the Xiaomi Home plugins (v9–v11 use v12's plugin byte for byte); the v13–v16 plugins are readable, not encrypted; preset temperature in 1 °C steps.
 - zh-Hans translation: removed the names of the retired Heat/Warm buttons.
 
 ## [0.9.1] - 2026-12-18

@@ -5,12 +5,12 @@ This project adds Xiaomi's Bluetooth kettles to Home Assistant: the Mi Smart Ket
 
 ## Functionality
 - Monitor water temperature, kettle status and faults (live BLE notifications)
-- Mi Smart Kettle Pro: edit the five keep-warm presets (temperature and duration) and pick the active one; toggle keep warm after boiling and remember after lifting
+- Mi Smart Kettle Pro: edit the five keep-warm presets (temperature in 1 °C steps, where the Xiaomi Home app only offers 5 °C steps, and duration) and pick the active one; toggle keep warm after boiling and remember after lifting
 - Mi Smart Kettle / Viomi Smart Kettle: keep-warm temperature, time and mode, "Do not boil again", "Extended warm up"
 - Events for automations: heating started/finished, connection changes, faults ([doc/events.md](doc/events.md))
 - Dashboard card styled after the Xiaomi Home app, with the screen of your kettle model
 
-None of these kettles has a Bluetooth command to start heating. Boiling is started with the kettle's button. Exception: a v9–v12 kettle running the patched firmware gets **Boil** and **Keep warm** buttons ([doc/patched-firmware-buttons.md](doc/patched-firmware-buttons.md)).
+None of these kettles has a Bluetooth command to start heating. Boiling is started with the kettle's button. Exception: a Mi Smart Kettle Pro (v12) running the patched firmware gets **Boil** and **Keep warm** buttons ([doc/patched-firmware-buttons.md](doc/patched-firmware-buttons.md)).
 
 ## Supported Models
 
@@ -29,7 +29,7 @@ Xiaomi sold three generations of Bluetooth kettles, each with its own protocol. 
 | | [`xiaomi.kettle.ym3pro`](https://home.miot-spec.com/p/xiaomi.kettle.ym3pro) | Mijia kettle 3 Pro — ESP32-class Wi-Fi SoC (unverified) | **No** |
 | | `xiaomi.kettle.mek*`, `yunmi.kettle.r*`, other brands | hot water dispensers, tea bars | **No** |
 
-**Beta models:** the protocols come from the Xiaomi Home app plugins and from projects that tested them on a real kettle ([kasiom/hass-yunmi-kettle-ble](https://github.com/kasiom/hass-yunmi-kettle-ble) and [opravdin/hass-yunmi-kettle-ble](https://github.com/opravdin/hass-yunmi-kettle-ble) on a v14, [perseus177/ha-xiaomi-kettle-ble](https://github.com/perseus177/ha-xiaomi-kettle-ble) on a v1). This integration was tested against simulated kettles only. If you have one of these kettles, please try it and [report](https://github.com/mirkokg/mi_kettle_pro/issues) what works and what doesn't, with the debug log.
+**Beta models:** the protocols come from the Xiaomi Home app plugins and from projects that tested them on a real kettle ([kasiom/hass-yunmi-kettle-ble](https://github.com/kasiom/hass-yunmi-kettle-ble) and [opravdin/hass-yunmi-kettle-ble](https://github.com/opravdin/hass-yunmi-kettle-ble) on a v14, [perseus177/ha-xiaomi-kettle-ble](https://github.com/perseus177/ha-xiaomi-kettle-ble) on a v1). This integration was tested against simulated kettles only, and its drivers were checked against the official Xiaomi Home plugins (see below). If you have one of these kettles, please try it and [report](https://github.com/mirkokg/mi_kettle_pro/issues) what works and what doesn't, with the debug log.
 
 Markets: v9 is sold in China, v10 in Hong Kong, v11 in Korea and v12 globally outside China (its firmware is on the Europe, Russia, US, Singapore, India and Taiwan servers). All four have the same firmware version 4.1.0 (v9 `4.1.0_0024`, the others `4.1.0_0003`). Markets, servers and the latest firmware of every model: [doc/models.md](doc/models.md#markets-servers-and-latest-firmware).
 
@@ -39,7 +39,12 @@ How to find the model ID:
 - Over Bluetooth, Pro gen 1 kettles advertise as `MiKetv9`, `MiKetv10`, `MiKetv11` or `MiKetv12`; all 2022 kettles (v13–v16) advertise as `MiKetv13`; the older Mi Smart Kettle and Viomi (v1–v7) all advertise as `MiKettle` (the model is told apart by the product ID). You can see the name in Home Assistant under **Settings > Devices & services > Bluetooth > Advertisement monitor**, or in any Bluetooth scanner app.
 - The firmware version in the Xiaomi Home app: v9–v12 have `4.1.0_…`, v13–v16 `2.1.0_…`.
 
-How this was checked: every kettle in Xiaomi's MIoT spec registry and the Xiaomi Home app was listed, and the Mi Home plugin and latest firmware of each Bluetooth model were downloaded from Xiaomi's servers and compared. v9 to v12 use byte-identical plugin code, and the firmware of all four contains the `AA01`–`AA05` service and Xiaomi Standard Auth. The v13 and v14 firmware has Standard Auth but no `AA0x` service.
+How this was checked: every kettle in Xiaomi's MIoT spec registry and the Xiaomi Home app was listed, and the Mi Home plugin and latest firmware of each Bluetooth model were downloaded from Xiaomi's servers and compared. v9 to v12 use byte-identical plugin code (it only picks a different privacy policy per model), and the firmware of all four contains the `AA01`–`AA05` service and Xiaomi Standard Auth. The v13 and v14 firmware has Standard Auth but no `AA0x` service.
+
+The drivers of the beta models were then compared with their plugins field by field:
+- **v1–v7:** both plugins (v1–v5 and v6/v7) use the same status bytes, units and settings writes as this integration. Neither has model-specific protocol code.
+- **v13–v16:** the plugins of all four models are the same project (v15's is identical to v14's) and differ only in two UI widgets. They read and write the same 17 MIoT properties as this integration, with the same units (keep-warm time in half-hours) and value types.
+- The login can't be checked this way: the Xiaomi Home app does it, not the plugin. It comes from the projects above that tested it on real kettles.
 
 The full list of kettles, how to tell them apart, and the protocol of every model family (for adding support later) are in [doc/models.md](doc/models.md).
 
@@ -141,7 +146,7 @@ entity: sensor.kitchen_kettle_status
 | Keep-warm elapsed | sensor | minutes spent keeping warm (valid while keeping warm) |
 | Fault | sensor (diagnostic) | `none`, `heating`, `sensor`, `dry_boil` (attribute `raw_code`) |
 | Active preset | select | active keep-warm preset, 1–5 |
-| Preset N temperature | number | keep-warm temperature of preset N, 40–90 °C |
+| Preset N temperature | number | keep-warm temperature of preset N, 40–90 °C in 1 °C steps |
 | Preset N keep-warm time | number | keep-warm duration of preset N, 1–12 h |
 | Automatic heat preservation after boiling | switch | keep warm automatically after a boil (Mi Home option) |
 | Remember keep warm temperature after lifting kettle | switch | resume keep-warm when the kettle is put back (Mi Home option) |
@@ -153,8 +158,8 @@ entity: sensor.kitchen_kettle_status
 | Heating cycle | event | `heating_started`, `boil_finished`, `target_reached`, `stopped`; attributes `temperature`, `peak_temperature` (end events) |
 | Connection | event | `connected`, `disconnected` |
 | Fault event | event | `fault`, `fault_cleared`; attributes `error`, `raw_code`, `temperature` |
-| Boil | button | patched firmware only (v9–v12; created once the kettle reports it): boil when idle, stop when boiling, switch from keep warm to boiling ([doc](doc/patched-firmware-buttons.md)) |
-| Keep warm | button | patched firmware only (v9–v12): keep warm at the active preset when idle, off when keeping warm, switch from boiling to keep warm |
+| Boil | button | patched firmware only (v12; created once the kettle reports it): boil when idle, stop when boiling, switch from keep warm to boiling ([doc](doc/patched-firmware-buttons.md)) |
+| Keep warm | button | patched firmware only (v12): keep warm at the active preset when idle, off when keeping warm, switch from boiling to keep warm |
 | Connected | binary_sensor (diagnostic) | BLE link up and logged in. A disconnect can mean a lifted kettle, a power cut, range or another client |
 | Active preset, Warm mode (raw), Memory, Cycle complete, Firmware version | sensor (diagnostic) | raw firmware fields |
 | Signal strength | sensor (diagnostic, disabled by default) | advertisement RSSI |

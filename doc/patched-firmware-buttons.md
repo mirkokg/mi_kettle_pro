@@ -1,6 +1,6 @@
 # Boil and Keep warm buttons (patched firmware)
 
-The stock firmware of the Mi Smart Kettle Pro has no Bluetooth command that starts or stops heating. A patched firmware for the **v9–v12** kettles adds one. On a kettle running it, the integration creates two buttons that work like the kettle's own buttons.
+The stock firmware of the Mi Smart Kettle Pro has no Bluetooth command that starts or stops heating. A patched firmware adds one. It was made from the v12 firmware (`4.1.0_0003`) and tested on a real v12. On a kettle running it, the integration creates two buttons that work like the kettle's own buttons.
 
 The patched firmware is not part of this repository. The buttons are created only after the kettle has reported a patched firmware version, so kettles on stock firmware never get them. The dashboard card shows them above the keep-warm settings whenever they exist.
 
