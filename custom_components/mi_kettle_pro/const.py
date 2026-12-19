@@ -144,8 +144,7 @@ PRESET_CONFIG_LEN: Final = 10          # 5 presets * 2 bytes
 MIN_PRESET_TEMP: Final = 40            # firmware does NOT validate; clamp host-side
 MAX_PRESET_TEMP: Final = 90            # Mi Home app range (10115.js minValue 40, maxValue 90)
 PRESET_TEMP_STEP: Final = 1            # 1° steps — firmware accepts any value (app uses 5° UI steps)
-MIN_PRESET_HOURS: Final = 1
-MAX_PRESET_HOURS: Final = 12
+MIN_PRESET_HOURS: Final = 1             # max is per driver: KettleDevice.preset_hours_max
 DURATION_UNITS_PER_HOUR: Final = 2     # AA04 stores hours * 2
 
 # Reconnect backoff (seconds) — long enough for the kettle's post-drop

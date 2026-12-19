@@ -5,7 +5,7 @@ This project adds Xiaomi's Bluetooth kettles to Home Assistant: the Mi Smart Ket
 
 ## Functionality
 - Monitor water temperature, kettle status and faults (live BLE notifications)
-- Mi Smart Kettle Pro: edit the five keep-warm presets (temperature in 1 °C steps, where the Xiaomi Home app only offers 5 °C steps, and duration) and pick the active one; toggle keep warm after boiling and remember after lifting
+- Mi Smart Kettle Pro: edit the five keep-warm presets (temperature in 1 °C steps, where the Xiaomi Home app only offers 5 °C steps; duration up to 24 h on v9–v12, where the app stops at 12 h) and pick the active one; toggle keep warm after boiling and remember after lifting
 - Mi Smart Kettle / Viomi Smart Kettle: keep-warm temperature, time and mode, "Do not boil again", "Extended warm up"
 - Events for automations: heating started/finished, connection changes, faults ([doc/events.md](doc/events.md))
 - Dashboard card styled after the Xiaomi Home app, with the screen of your kettle model
@@ -147,7 +147,7 @@ entity: sensor.kitchen_kettle_status
 | Fault | sensor (diagnostic) | `none`, `heating`, `sensor`, `dry_boil` (attribute `raw_code`) |
 | Active preset | select | active keep-warm preset, 1–5 |
 | Preset N temperature | number | keep-warm temperature of preset N, 40–90 °C in 1 °C steps |
-| Preset N keep-warm time | number | keep-warm duration of preset N, 1–12 h |
+| Preset N keep-warm time | number | keep-warm duration of preset N: 1–24 h on v9–v12 (the Xiaomi Home app stops at 12 h, the firmware doesn't), 1–12 h on v13–v16 |
 | Automatic heat preservation after boiling | switch | keep warm automatically after a boil (Mi Home option) |
 | Remember keep warm temperature after lifting kettle | switch | resume keep-warm when the kettle is put back (Mi Home option) |
 | Re-boil before keep warm | switch | v9–v12 only; write-only setting, the firmware does not report it back |
