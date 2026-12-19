@@ -1,0 +1,69 @@
+# Boil and Keep warm buttons (patched firmware)
+
+The stock firmware of the Mi Smart Kettle Pro has no Bluetooth command that starts or stops heating. A patched firmware adds one. It was made from the v12 firmware (`4.1.0_0003`) and tested on a real v12. On a kettle running it, the integration creates two buttons that work like the kettle's own buttons.
+
+The patched firmware is not part of this repository. The buttons are created only after the kettle has reported a patched firmware version, so kettles on stock firmware never get them. The dashboard card shows them above the keep-warm settings whenever they exist.
+
+If you flash a kettle back to stock firmware, the buttons stay but are **unavailable** and send nothing. Delete them on the device page if you don't want them.
+
+| Firmware (Firmware version sensor) | Boil | Keep warm |
+|---|---|---|
+| `4.1.0_P004` | start and stop | yes |
+| `4.1.0_P003` | start only | unavailable |
+| anything else, stock `4.1.0_0003` included | not created | not created |
+
+## What the buttons do
+
+The kettle reports its state as the **Status** sensor. Each press acts on that state like the kettle's own buttons, except that each button also switches over from the other mode.
+
+| Button | Status when pressed | Result |
+|---|---|---|
+| **Boil** | `idle` | boils |
+| **Boil** | `heating` (a boil) | stops (kettle goes idle) |
+| **Boil** | `boiling`, `cooling_down`, `keeping_warm` (the keep-warm cycle) | stops keep warm, then boils |
+| **Keep warm** | `idle` | keeps warm at the **active preset** |
+| **Keep warm** | `boiling`, `cooling_down`, `keeping_warm` (the keep-warm cycle) | keep warm off |
+| **Keep warm** | `heating` (a boil) | stops the boil, then keeps warm |
+
+Keep warm uses the preset that is active on the kettle (the **Active preset** select). It does not change the preset.
+
+On a keep-warm start the kettle spends about 2 s choosing the temperature. During that time it still reports `idle`, and then `boiling` while it heats up, `cooling_down` and `keeping_warm`.
+
+A press waits up to 2 s until the status shows the change. So pressing **Boil** twice boils and then stops, the same as on the kettle. A switch from one mode to the other stops the kettle first, waits until it reports idle, pauses briefly, then starts the other mode; it takes about 1–2 s.
+
+### In the dashboard card
+The Mi Smart Kettle Pro screen of the card shows **Boil** and **Keep warm** above the keep-warm settings. A button lights up while it is active: Boil while the kettle boils, Keep warm during the whole keep-warm cycle. After a press, the button pulses until the press has finished and the status has changed. Errors appear as a notification at the bottom of the screen.
+
+### Differences from the kettle's buttons
+- On the kettle, boil only stops keep warm, and keep warm does nothing during a boil. The buttons switch to the other mode instead. This includes the first 2 s after a Keep warm press: **Boil** then switches to boiling.
+- On the kettle, pressing keep warm again within 2 s steps to the next preset. The **Keep warm** button does nothing in that window. Pick the preset with the **Active preset** select instead.
+- When the kettle reports a fault, both buttons refuse with an error.
+- The kettle beeps for each command. A switch between boil and keep warm therefore beeps twice: one stop and one start.
+
+## Using them in automations
+
+The buttons are ordinary `button` entities: call `button.press`. Because a press can also stop the kettle, check the **Status** sensor first if an automation must only start, never stop:
+
+```yaml
+action:
+  - condition: state
+    entity_id: sensor.mi_kettle_pro_status
+    state: idle
+  - action: button.press
+    target:
+      entity_id: button.mi_kettle_pro_boil
+```
+
+Your entity ids depend on the device name. Make sure there is enough water in the kettle.
+
+## How it works
+
+The patched firmware watches the second byte of the `AA01` setting (`warmMode`). A write with a tag in the upper bits makes the firmware press a button internally. It then removes the tag, so the setting saved to the kettle stays your normal `warmMode` value.
+
+| `AA01` write | Firmware does | Kettle state it acts in |
+|---|---|---|
+| `[preset, 0xA0 \| warmMode]` | press boil | idle |
+| `[preset, 0xB0 \| warmMode]` | press boil (stop) | boiling or any keep-warm phase |
+| `[preset, 0xC0 \| warmMode]` | press keep warm | idle |
+
+In any other state the firmware ignores the command. The integration always sends the active preset and `warmMode` from the latest status, so neither setting changes. A tagged write on stock firmware would be stored as a wrong `warmMode` setting. That is why the integration only sends tags when the firmware version is one of the patched versions above.

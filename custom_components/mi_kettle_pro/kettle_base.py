@@ -31,6 +31,7 @@ CAP_KEEP_WARM_TEMP: Final = "keep_warm_temp"  # single keep-warm temperature (v1
 CAP_KEEP_WARM_TYPE: Final = "keep_warm_type"  # boil then cool / heat up (v1-v7)
 CAP_KEEP_WARM_HOURS: Final = "keep_warm_hours"  # single keep-warm time (v1-v7)
 CAP_NO_REBOIL: Final = "no_reboil"            # "do not boil again" (v1-v7)
+CAP_REMOTE_BUTTONS: Final = "remote_buttons"  # Boil / Keep warm (v9-v12, patched firmware only)
 
 
 @dataclass
@@ -165,6 +166,14 @@ class KettleDevice:
         raise NotImplementedError
 
     async def set_no_reboil(self, no_reboil: bool):
+        raise NotImplementedError
+
+    @property
+    def remote_commands(self) -> frozenset[str]:
+        """Commands the running firmware understands (patched firmware only)."""
+        return frozenset()
+
+    async def press_button(self, button: str):
         raise NotImplementedError
 
     @property

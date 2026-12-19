@@ -42,12 +42,30 @@ from .kettle_base import (
     CAP_PRESET_SELECT,
     CAP_PRESETS,
     CAP_REBOIL,
+    CAP_REMOTE_BUTTONS,
     CAP_WARM_AFTER_BOIL,
     CAP_WARM_ELAPSED,
     CAP_WARM_MODE_RAW,
     KettleDevice,
     MiKettlePreset,
     MiKettleStatus,
+)
+from .remote_buttons import (
+    BUTTON_BOIL,
+    BUTTON_KEEP_WARM,
+    CMD_BOIL,
+    CMD_KEEP_WARM,
+    CMD_STOP,
+    SELECTION_WINDOW_S,
+    SETTLE_TIMEOUT_S,
+    STATUS_IDLE,
+    STOP_GAP_S,
+    STOP_TIMEOUT_S,
+    ButtonError,
+    plan_boil,
+    plan_keep_warm,
+    supported_commands,
+    tagged_write,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -63,7 +81,7 @@ class MiKettleProDevice(KettleDevice):
 
     capabilities = frozenset({
         CAP_PRESETS, CAP_PRESET_SELECT, CAP_WARM_AFTER_BOIL, CAP_MEMORY, CAP_REBOIL,
-        CAP_WARM_MODE_RAW, CAP_DONE, CAP_ERROR, CAP_WARM_ELAPSED,
+        CAP_WARM_MODE_RAW, CAP_DONE, CAP_ERROR, CAP_WARM_ELAPSED, CAP_REMOTE_BUTTONS,
     })
 
     def __init__(self, ble_client: BleakClient, token: str):
@@ -84,6 +102,10 @@ class MiKettleProDevice(KettleDevice):
         # Last auth frame per characteristic, to drop duplicate deliveries.
         self._last_auth_rx: dict[str, tuple[bytes, float]] = {}
         self._step = "not started"
+        # Boil / Keep warm buttons (patched firmware): one press at a time, and
+        # when we last started keep warm (the kettle then reports idle for ~2 s).
+        self._button_lock = asyncio.Lock()
+        self._keep_warm_sent: float | None = None
 
     async def connect(self):
         for uuid in _NOTIFY_UUIDS:
@@ -195,6 +217,76 @@ class MiKettleProDevice(KettleDevice):
     @property
     def reboil(self) -> bool:
         return bool(self._reboil)
+
+    # ------------------------------------- Boil / Keep warm (patched firmware)
+
+    @property
+    def remote_commands(self) -> frozenset[str]:
+        return supported_commands(self.sw_version)
+
+    async def press_button(self, button: str):
+        """Press Boil or Keep warm the way the kettle's own button would act.
+
+        See remote_buttons.py. Raises ButtonError with a user-facing message.
+        """
+        if button not in (BUTTON_BOIL, BUTTON_KEEP_WARM):
+            raise ValueError(f"unknown button: {button}")
+        async with self._button_lock:
+            if not self.is_login:
+                raise ButtonError("The kettle is not connected")
+            status = self.status
+            code = status.status_code if status else None
+            selecting = (
+                code == STATUS_IDLE
+                and self._keep_warm_sent is not None
+                and time.monotonic() - self._keep_warm_sent < SELECTION_WINDOW_S
+            )
+            err = status.error_code if status else None
+            plan = (plan_boil if button == BUTTON_BOIL else plan_keep_warm)(code, err, selecting)
+            missing = set(plan) - self.remote_commands
+            if missing:
+                raise ButtonError(
+                    f"Firmware {self.sw_version or 'unknown'} can't {' / '.join(sorted(missing))}; "
+                    "this needs the patched firmware 4.1.0_P004"
+                )
+            _LOGGER.debug("%s pressed at status %s: sending %s", button, code, plan or "nothing")
+            for i, cmd in enumerate(plan):
+                await self._send_remote(cmd)
+                # Wait until the status shows the change (the kettle needs ~0.3-1 s),
+                # so a quick second press sees the new state like the real button.
+                more = i + 1 < len(plan)
+                if cmd == CMD_STOP:
+                    self._keep_warm_sent = None
+                    stopped = await self._wait_status(
+                        lambda c: c == STATUS_IDLE, STOP_TIMEOUT_S if more else SETTLE_TIMEOUT_S)
+                    if more:
+                        if not stopped:
+                            what = "boiling" if plan[i + 1] == CMD_BOIL else "keep warm"
+                            raise ButtonError(f"The kettle did not stop, so {what} was not started")
+                        await asyncio.sleep(STOP_GAP_S)
+                elif cmd == CMD_BOIL:
+                    await self._wait_status(lambda c: c != STATUS_IDLE, SETTLE_TIMEOUT_S)
+
+    async def _send_remote(self, cmd: str):
+        status = self.status
+        if not status or status.gear is None or status.warm_mode is None:
+            raise ButtonError("No status from the kettle yet")
+        # The active preset and warmMode go back unchanged; only the tag is new.
+        data = tagged_write(cmd, status.gear, status.warm_mode)
+        # AA01 is WRITE-with-response; response=False is dropped (verified OTA).
+        await self._client.write_gatt_char(UUID_WARM_SETTING_1, data, response=True)
+        if cmd == CMD_KEEP_WARM:
+            self._keep_warm_sent = time.monotonic()
+
+    async def _wait_status(self, done, timeout: float) -> bool:
+        """Wait until done(status_code) holds; False if it didn't within timeout."""
+        deadline = time.monotonic() + timeout
+        while True:
+            if self.status and done(self.status.status_code):
+                return True
+            if time.monotonic() >= deadline:
+                return False
+            await asyncio.sleep(0.1)
 
     # --------------------------------------------------------- auth handshake
 

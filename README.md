@@ -10,7 +10,7 @@ This project adds Xiaomi's Bluetooth kettles to Home Assistant: the Mi Smart Ket
 - Events for automations: heating started/finished, connection changes, faults ([doc/events.md](doc/events.md))
 - Dashboard card styled after the Xiaomi Home app, with the screen of your kettle model
 
-None of these kettles has a Bluetooth command to start heating. Boiling is started with the kettle's button.
+None of these kettles has a Bluetooth command to start heating. Boiling is started with the kettle's button. Exception: a Mi Smart Kettle Pro (v12) running the patched firmware gets **Boil** and **Keep warm** buttons ([doc/patched-firmware-buttons.md](doc/patched-firmware-buttons.md)).
 
 ## Supported Models
 
@@ -158,6 +158,8 @@ entity: sensor.kitchen_kettle_status
 | Heating cycle | event | `heating_started`, `boil_finished`, `target_reached`, `stopped`; attributes `temperature`, `peak_temperature` (end events) |
 | Connection | event | `connected`, `disconnected` |
 | Fault event | event | `fault`, `fault_cleared`; attributes `error`, `raw_code`, `temperature` |
+| Boil | button | patched firmware only (v12; created once the kettle reports it): boil when idle, stop when boiling, switch from keep warm to boiling ([doc](doc/patched-firmware-buttons.md)) |
+| Keep warm | button | patched firmware only (v12): keep warm at the active preset when idle, off when keeping warm, switch from boiling to keep warm |
 | Connected | binary_sensor (diagnostic) | BLE link up and logged in. A disconnect can mean a lifted kettle, a power cut, range or another client |
 | Active preset, Warm mode (raw), Memory, Cycle complete, Firmware version | sensor (diagnostic) | raw firmware fields |
 | Signal strength | sensor (diagnostic, disabled by default) | advertisement RSSI |
@@ -182,7 +184,7 @@ automation:
 
 ## Instructions
 1. Make sure there is always **enough water** in the kettle.
-2. Heating is started with the kettle's buttons; the stock firmware has no BLE command for it. Home Assistant controls the settings (presets, keep-warm options) and reports what the kettle does.
+2. Heating is started with the kettle's buttons; the stock firmware has no BLE command for it (the patched firmware adds the Boil and Keep warm buttons). Home Assistant controls the settings (presets, keep-warm options) and reports what the kettle does.
 3. Only one client can be connected at a time. While Home Assistant holds the connection, the Xiaomi Home app can't reach the kettle. To use the app, disable the device in Home Assistant first.
 4. The integration does not change your presets on login. It only writes what you change through the entities.
 
