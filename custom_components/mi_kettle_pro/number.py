@@ -16,7 +16,6 @@ from .const import (
     MAX_PRESET_TEMP,
     PRESET_TEMP_STEP,
     MIN_PRESET_HOURS,
-    MAX_PRESET_HOURS,
 )
 from .coordinator import MiKettleProCoordinator
 from .entity import MiKettleProEntity
@@ -90,12 +89,13 @@ class MiKettleProPresetTemperature(_PresetNumber):
 class MiKettleProPresetDuration(_PresetNumber):
     _attr_native_unit_of_measurement = UnitOfTime.HOURS
     _attr_native_min_value = MIN_PRESET_HOURS
-    _attr_native_max_value = MAX_PRESET_HOURS
     _attr_native_step = 0.5
     _attr_icon = "mdi:timer"
 
     def __init__(self, coordinator, index):
         super().__init__(coordinator, index)
+        # 24 h on v9-v12, 12 h on v13-v16 (see KettleDevice.preset_hours_max)
+        self._attr_native_max_value = coordinator.preset_hours_max
         self._attr_translation_key = "preset_duration"
         self._attr_translation_placeholders = {"preset": str(self._preset_no)}
 

@@ -71,6 +71,8 @@ class KettleDevice:
     """Base for one connected kettle. Subclasses implement the protocol."""
 
     capabilities: frozenset[str] = frozenset()
+    # Longest keep-warm time a preset accepts, in hours (0.5 h steps).
+    preset_hours_max: float = 12
 
     def __init__(self, ble_client: BleakClient, token: str):
         self._client = ble_client

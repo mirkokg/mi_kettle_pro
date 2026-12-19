@@ -169,6 +169,8 @@ Evidence: the Xiaomi Home plugins of v9, v10, v11 and v12 have byte-identical co
 | `AA04` | write (with response) | 10-byte preset table (same layout) |
 | `AA05` | write (with response) | `[memory, reboil]` |
 
+- **Preset ranges:** the app offers 40–90 °C in 5 °C steps and 1–12 h in 0.5 h steps. The firmware checks neither: the `AA04` write handler (the same code in all four firmwares) copies the table as it is and sets the keep-warm limit to half-hours × 30 minutes, which it compares with the time kept warm as a 32-bit count of seconds. There is no other 12 h limit in the firmware. The integration allows 1 °C steps and up to 24 h (48 half-hours; the byte would allow 127.5 h). The app reads such a preset without complaint and writes it back unchanged when another preset changes.
+- **Factory presets:** 40, 50, 70, 80, 90 °C, 12 h each, preset 2 active (table in the firmware, overridden by the saved settings at boot).
 - **Device information** `180A`: `2A28` software revision and the usual model/serial/firmware strings.
 - **OTA:** Telink OTA service `00010203-0405-0607-0809-0a0b0c0d1912`, characteristic `…2b12`.
 - **Spec:** v9 has a minimal released MIoT spec (one property, `ble-keep-warm-time`, minutes 30–720). v10–v12 have none. The plugin doesn't use it.
@@ -286,7 +288,7 @@ What the plugins do (checked against all four, December 2026):
 - They don't use GATT directly but the Xiaomi Home app's spec API (`getPropertiesValue` / `setPropertiesValue`), so the framing and the login can't be checked against them.
 - Writes use uint8 for every property (bool for 3.2) on every model, durations as half-hours. The integration writes the same types.
 - On connect they subscribe to property changes through the app (`subscribeMessages`), read the 17 properties in one batch, then rely on change notifications: no polling, keepalive or time sync. Whether the subscription sends anything to the kettle isn't visible in the plugin; the integration doesn't send one.
-- App ranges: preset temperature 40–90 °C in 5 °C steps, duration 0.5–12 h in 0.5 h steps. The app refuses two presets with the same temperature, and shows an error when a write fails. The integration allows 1 °C steps and only notices a failed write when the kettle doesn't echo the new value.
+- App ranges: preset temperature 40–90 °C in 5 °C steps, duration 0.5–12 h in 0.5 h steps. The app refuses two presets with the same temperature, and shows an error when a write fails. The integration allows 1 °C steps, keeps the 12 h limit (the v13–v16 firmware wasn't checked) and only notices a failed write when the kettle doesn't echo the new value.
 
 - **In this integration:** the same entities as Pro gen 1, without the reboil switch. Discovery name `MiKetv13` (all four models), product IDs 6153, 6735, 6736, 6737.
 

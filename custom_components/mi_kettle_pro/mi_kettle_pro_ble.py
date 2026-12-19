@@ -83,6 +83,11 @@ class MiKettleProDevice(KettleDevice):
         CAP_PRESETS, CAP_PRESET_SELECT, CAP_WARM_AFTER_BOIL, CAP_MEMORY, CAP_REBOIL,
         CAP_WARM_MODE_RAW, CAP_DONE, CAP_ERROR, CAP_WARM_ELAPSED, CAP_REMOTE_BUTTONS,
     })
+    # The Xiaomi Home app stops at 12 h; the firmware does not. The AA04 write
+    # handler (same code in v9-v12 4.1.0_0003) copies the table unchecked and
+    # sets the keep-warm limit to half-hours x 30 minutes, compared as a 32-bit
+    # count of seconds. The byte allows up to 127.5 h; 24 h matches newer kettles.
+    preset_hours_max = 24
 
     def __init__(self, ble_client: BleakClient, token: str):
         super().__init__(ble_client, token)
