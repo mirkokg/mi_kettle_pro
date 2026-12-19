@@ -2,7 +2,9 @@
 
 Notable changes to this integration. Full notes for each version are on the [releases page](https://github.com/mirkokg/mi_kettle_pro/releases).
 
-## [Unreleased] - patched-firmware branch
+## [0.10.0-beta.1] - 2026-12-19
+
+Pre-release from the `feat/patched-firmware-buttons` branch: only useful with the patched kettle firmware.
 
 ### Added
 - **Boil** and **Keep warm** buttons for Mi Smart Kettle Pro v9–v12 running the patched firmware (`4.1.0_P004`; Boil can only start on `4.1.0_P003`). They act like the kettle's own buttons. On any other firmware they are unavailable and send nothing. See [doc/patched-firmware-buttons.md](https://github.com/mirkokg/mi_kettle_pro/blob/main/doc/patched-firmware-buttons.md).
