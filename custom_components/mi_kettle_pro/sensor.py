@@ -61,6 +61,13 @@ async def async_setup_entry(
     async_add_entities(entities)
 
 
+def _in_options(value, options):
+    """Home Assistant rejects an enum sensor value that is not one of its options,
+    and the entity then stops updating. A code the integration doesn't know
+    (e.g. a Viomi kettle's error bitmask) shows as unknown; raw_code keeps it."""
+    return value if value in options else None
+
+
 class _StatusSensor(MiKettleProEntity, SensorEntity):
     """Base for sensors sourced from the AA02 status."""
 
@@ -79,7 +86,8 @@ class MiKettleProStatusSensor(_StatusSensor):
 
     @property
     def native_value(self):
-        return self.coordinator.status.action if self.coordinator.status else None
+        status = self.coordinator.status
+        return _in_options(status.action, self._attr_options) if status else None
 
     @property
     def extra_state_attributes(self):
@@ -116,7 +124,8 @@ class MiKettleProErrorSensor(_StatusSensor):
 
     @property
     def native_value(self):
-        return self.coordinator.status.error if self.coordinator.status else None
+        status = self.coordinator.status
+        return _in_options(status.error, self._attr_options) if status else None
 
     @property
     def extra_state_attributes(self):

@@ -2,6 +2,18 @@
 
 Notable changes to this integration. Full notes for each version are on the [releases page](https://github.com/mirkokg/mi_kettle_pro/releases).
 
+## [Unreleased]
+
+Checked against the official Xiaomi Home plugins of every supported model. v9–v11 use the same plugin as v12, byte for byte.
+
+### Changed
+- README and doc/models.md: how the drivers were checked against the plugins; the v13–v16 plugins are readable, not encrypted.
+
+### Fixed
+- Status and Fault sensors stopped updating when a kettle sent a code the integration doesn't know (e.g. the Viomi kettle's error bitmask or status 4). Such a code now shows as unknown; `raw_code` keeps the value.
+- Mi Smart Kettle Pro 2022 (v13–v16): settings are written as 1-byte values, as the Xiaomi Home app sends them. The keep-warm time of a preset was written as a 2-byte value when the kettle reported it that way.
+- Mi Kettle / Viomi Kettle (v1–v7): a kettle that doesn't report its firmware version no longer fails to connect.
+
 ## [0.9.1] - 2026-12-18
 
 ### Added

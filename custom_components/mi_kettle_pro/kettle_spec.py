@@ -99,7 +99,11 @@ READ_PROPERTIES = (
     *(P_PRESET_TIME(i) for i in range(PRESET_COUNT)),
 )
 # Default value type per property when writing one never read back.
-_DEFAULT_TYPES = {P_MEMORY: T_BOOL}
+# Value types for writes, as the Mi Home plugin sends them: uint8 for everything,
+# bool for the memory switch. The v14-v16 spec lists the preset durations as uint16
+# minutes, but the plugin writes uint8 half-hours on every model, so writes don't
+# copy the type the kettle reports on read.
+_WRITE_TYPES = {P_MEMORY: T_BOOL}
 
 # Spec status (2.1) -> the integration's action names, as the Mi Home plugin shows
 # them: 1 and 2 are heating (boiling from 98 °C), 3 is keeping warm.
@@ -207,7 +211,6 @@ class MiKettleSpecDevice(KettleDevice):
         self._rx_task: asyncio.Task | None = None
         self._request_lock = asyncio.Lock()
         self._values: dict[tuple[int, int], int] = {}
-        self._types: dict[tuple[int, int], int] = {}
         self._versions: dict[tuple[int, int], int] = {}
         self._changed = asyncio.Event()
 
@@ -444,7 +447,6 @@ class MiKettleSpecDevice(KettleDevice):
                 continue
             key = (siid, piid)
             self._values[key] = value
-            self._types[key] = vtype
             self._versions[key] = self._versions.get(key, 0) + 1
             changed = True
         if changed:
@@ -515,7 +517,7 @@ class MiKettleSpecDevice(KettleDevice):
     async def _set(self, key: tuple[int, int], value: int) -> None:
         if not self.is_login:
             raise ConnectionError("Not authenticated")
-        vtype = self._types.get(key, _DEFAULT_TYPES.get(key, T_U8))
+        vtype = _WRITE_TYPES.get(key, T_U8)
         body = bytes([1, key[0]]) + struct.pack("<H", key[1]) + encode_value(vtype, value)
         since = {key: self._versions.get(key, 0)}
         await self._send(build_frame(self._next_tid(), OP_SET, body))
