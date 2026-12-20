@@ -17,8 +17,9 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import DOMAIN
-from .coordinator import MiKettleProCoordinator
+from . import wifi_entities
 from .entity import MiKettleProEntity
+from .kettle_wifi import WifiKettleCoordinator
 from .kettle_base import CAP_REMOTE_BUTTONS
 from .remote_buttons import BUTTON_BOIL, BUTTON_KEEP_WARM, CMD_BOIL, CMD_KEEP_WARM, ButtonError
 
@@ -30,7 +31,10 @@ async def async_setup_entry(
     entry: ConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
-    coordinator: MiKettleProCoordinator = hass.data[DOMAIN][entry.entry_id]
+    coordinator = hass.data[DOMAIN][entry.entry_id]
+    if isinstance(coordinator, WifiKettleCoordinator):
+        async_add_entities(wifi_entities.buttons(coordinator))
+        return
     if CAP_REMOTE_BUTTONS not in coordinator.capabilities:
         return
     registry = er.async_get(hass)

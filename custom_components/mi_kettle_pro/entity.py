@@ -1,11 +1,12 @@
 """Shared base entity for Mi Kettle Pro."""
 from __future__ import annotations
 
-from homeassistant.helpers.device_registry import DeviceInfo
+from homeassistant.helpers.device_registry import CONNECTION_NETWORK_MAC, DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN
 from .coordinator import MiKettleProCoordinator
+from .models import FAMILY_WIFI
 
 
 class MiKettleProEntity(CoordinatorEntity[MiKettleProCoordinator]):
@@ -24,18 +25,19 @@ class MiKettleProEntity(CoordinatorEntity[MiKettleProCoordinator]):
         fields = self.coordinator.device_info_fields
         info = DeviceInfo(
             identifiers={(DOMAIN, self.coordinator.entry.entry_id)},
-            connections={("bluetooth", self._mac)},
+            connections={
+                (CONNECTION_NETWORK_MAC if self.coordinator.model.family == FAMILY_WIFI
+                 else "bluetooth", self._mac)
+            },
             name=self.coordinator.entry.data.get("device_name")
             or fields.get("name")
             or "Mi Kettle Pro",
             manufacturer=fields.get("manufacturer") or "Xiaomi",
             model=f"{self.coordinator.model.name} ({self.coordinator.model.model})",
             sw_version=self.coordinator.sw_version,
+            hw_version=fields.get("hw"),
+            serial_number=fields.get("serial"),
         )
-        if fields.get("hw"):
-            info["hw_version"] = fields["hw"]
-        if fields.get("serial"):
-            info["serial_number"] = fields["serial"]
         return info
 
     @property

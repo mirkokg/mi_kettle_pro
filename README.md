@@ -1,7 +1,7 @@
 # Mi Kettle Pro - Home Assistant integration for remote control of the Xiaomi Mi Smart Kettle Pro
 ![Product](https://raw.githubusercontent.com/mirkokg/mi_kettle_pro/main/pictures/mi_kettle_pro.png)
 
-This project adds Xiaomi's Bluetooth kettles to Home Assistant: the Mi Smart Kettle Pro and, since 0.9.0, the older Mi Smart Kettle and Viomi Smart Kettle. It connects directly to the kettle over Bluetooth, with no cloud. If your kettle is still your faithful companion today, please give it a try!
+This project adds Xiaomi's Bluetooth kettles to Home Assistant: the Mi Smart Kettle Pro and, since 0.9.0, the older Mi Smart Kettle and Viomi Smart Kettle. It connects directly to the kettle over Bluetooth, with no cloud. Since 0.11.0 it also controls the Wi-Fi kettles (Smart Kettle 2 Pro and Kettle 3 Pro, beta) over your local network. If your kettle is still your faithful companion today, please give it a try!
 
 ## Functionality
 - Monitor water temperature, kettle status and faults (live BLE notifications)
@@ -9,12 +9,15 @@ This project adds Xiaomi's Bluetooth kettles to Home Assistant: the Mi Smart Ket
 - Mi Smart Kettle / Viomi Smart Kettle: keep-warm temperature, time and mode, "Do not boil again", "Extended warm up"
 - Events for automations: heating started/finished, connection changes, faults ([doc/events.md](doc/events.md))
 - Dashboard card styled after the Xiaomi Home app, with the screen of your kettle model
+- Wi-Fi kettles (beta): start Boil, Heat or your own modes and stop them, edit the heat and boil settings, the custom modes, the knob presets and the drink reminders ([doc/features.md](doc/features.md))
 
-None of these kettles has a Bluetooth command to start heating. Boiling is started with the kettle's button. Exception: a Mi Smart Kettle Pro (v12) running the patched firmware gets **Boil** and **Keep warm** buttons ([doc/patched-firmware-buttons.md](doc/patched-firmware-buttons.md)).
+None of the Bluetooth kettles has a Bluetooth command to start heating. Boiling is started with the kettle's button. Exception: a Mi Smart Kettle Pro (v12) running the patched firmware gets **Boil** and **Keep warm** buttons ([doc/patched-firmware-buttons.md](doc/patched-firmware-buttons.md)). The Wi-Fi kettles can be started and stopped from Home Assistant.
+
+What each model offers (sensors, settings, actions, events): [doc/features.md](doc/features.md).
 
 ## Supported Models
 
-Xiaomi sold three generations of Bluetooth kettles, each with its own protocol. All three are supported; two of them as **beta** since 0.9.0. The kettles of one family look the same, so check the **model ID**.
+Xiaomi sold three generations of Bluetooth kettles, each with its own protocol, and later Wi-Fi kettles. All are supported; the newer and older Bluetooth kettles as **beta** since 0.9.0, the Wi-Fi kettles as **beta** since 0.11.0. The kettles of one family look the same, so check the **model ID**.
 
 | Protocol | Model IDs | Product | Works |
 |---|---|---|---|
@@ -25,8 +28,7 @@ Xiaomi sold three generations of Bluetooth kettles, each with its own protocol. 
 | **Bluetooth, Standard Auth + MIoT spec** | [`yunmi.kettle.v13`](https://home.miot-spec.com/p/yunmi.kettle.v13), [`v14`](https://home.miot-spec.com/p/yunmi.kettle.v14), [`v15`](https://home.miot-spec.com/p/yunmi.kettle.v15), [`v16`](https://home.miot-spec.com/p/yunmi.kettle.v16) | Mi Smart Kettle Pro, 2022 and later (Telink 8251 chip) | **Beta** (0.9.0): not tested on a real kettle yet |
 | **Bluetooth, legacy Mi login** | [`yunmi.kettle.v1`](https://home.miot-spec.com/p/yunmi.kettle.v1), [`v2`](https://home.miot-spec.com/p/yunmi.kettle.v2), [`v3`](https://home.miot-spec.com/p/yunmi.kettle.v3), [`v5`](https://home.miot-spec.com/p/yunmi.kettle.v5), `v6`, [`v7`](https://home.miot-spec.com/p/yunmi.kettle.v7) | Mi Smart Kettle (not Pro, YM-K1501), Viomi Smart Kettle — QN9022 (NXP) | **Beta** (0.9.0): not tested on a real kettle yet |
 | | `yunmi.kettle.v4` | Mi Smart Kettle — QN9022 (NXP) | **Not yet**: product ID unknown, please open an issue if you have one |
-| **Wi-Fi (miIO / MIoT spec)** | [`yunmi.kettle.v19`](https://home.miot-spec.com/p/yunmi.kettle.v19), [`xiaomi.kettle.v20`](https://home.miot-spec.com/p/xiaomi.kettle.v20), [`v21`](https://home.miot-spec.com/p/xiaomi.kettle.v21) | Mi / Xiaomi Smart Kettle 2 Pro — ESP32 | **No**: use [hass-xiaomi-miot](https://github.com/al-one/hass-xiaomi-miot) |
-| | [`xiaomi.kettle.ym3pro`](https://home.miot-spec.com/p/xiaomi.kettle.ym3pro) | Mijia kettle 3 Pro — ESP32-class Wi-Fi SoC (unverified) | **No** |
+| **Wi-Fi (miIO / MIoT spec)** | [`yunmi.kettle.v19`](https://home.miot-spec.com/p/yunmi.kettle.v19), [`xiaomi.kettle.v20`](https://home.miot-spec.com/p/xiaomi.kettle.v20), [`v21`](https://home.miot-spec.com/p/xiaomi.kettle.v21), [`ym3pro`](https://home.miot-spec.com/p/xiaomi.kettle.ym3pro) | Mi / Xiaomi Smart Kettle 2 Pro, Mijia Kettle 3 Pro | **Beta**: by IP address and token, no cloud |
 | | `xiaomi.kettle.mek*`, `yunmi.kettle.r*`, other brands | hot water dispensers, tea bars | **No** |
 
 **Beta models:** the protocols come from the Xiaomi Home app plugins and from projects that tested them on a real kettle ([kasiom/hass-yunmi-kettle-ble](https://github.com/kasiom/hass-yunmi-kettle-ble) and [opravdin/hass-yunmi-kettle-ble](https://github.com/opravdin/hass-yunmi-kettle-ble) on a v14, [perseus177/ha-xiaomi-kettle-ble](https://github.com/perseus177/ha-xiaomi-kettle-ble) on a v1). This integration was tested against simulated kettles only, and its drivers were checked against the official Xiaomi Home plugins (see below). If you have one of these kettles, please try it and [report](https://github.com/mirkokg/mi_kettle_pro/issues) what works and what doesn't, with the debug log.
@@ -93,6 +95,9 @@ Setup then asks how to get the kettle's token:
 | **Sign in with a QR code** | Scan the code with the Xiaomi Home app instead of typing the password. |
 | **Set up without Xiaomi account** | Home Assistant binds the kettle over Bluetooth and creates a new token. **The Xiaomi Home app then can't control the kettle** until it's added there again. Mi Smart Kettle and Viomi kettles (v1–v7) keep the first token they get: this only works on a kettle that was never bound or was reset, and setting one up again needs the token from before (keep it: `config/.storage/core.config_entries`, field `device_token`). |
 | **Enter token and MAC manually** | For a token you already have, for example from [Xiaomi-cloud-tokens-extractor](https://github.com/PiotrMachowski/Xiaomi-cloud-tokens-extractor). |
+| **Wi-Fi kettle: enter token and IP address** | For the Smart Kettle 2 Pro and Kettle 3 Pro (beta). Give the kettle a fixed IP address in your router. The Xiaomi account sign-in also lists Wi-Fi kettles and fills in their IP address and token. |
+
+Wi-Fi kettles are controlled on your network over Xiaomi's miIO protocol (UDP port 54321); Home Assistant doesn't use the Xiaomi cloud for them, and the Xiaomi Home app keeps working alongside.
 
 All entity IDs are built from the **device name**. Details and screenshots: [wiki, Installation](https://github.com/mirkokg/mi_kettle_pro/wiki/Installation).
 
@@ -102,10 +107,13 @@ The integration includes a dashboard card styled after the Xiaomi Home app. It s
 - **Mi Smart Kettle Pro** (v9–v16): current temperature and status, the five keep-warm presets with temperature and duration.
 - **Mi Smart Kettle** (v1–v5): coloured header with the temperature, keep-warm time, water temperature with preset buttons, keep-warm mode and "Extended warm up".
 - **Viomi Smart Kettle** (v6/v7): white screen with the coloured temperature, drink modes (coffee, white tea, baby rice flour, milk powder), keep-warm time and water temperature pickers, and the shortcut settings.
+- **Smart Kettle 2 Pro and Kettle 3 Pro** (Wi-Fi): the temperature header, what is running with Stop, Heat and Boil with their settings, and your extension modes, each with Start.
 
 The colors follow the water temperature, and dark mode follows your Home Assistant theme.
 
 ![Mi Kettle Pro card](https://raw.githubusercontent.com/mirkokg/mi_kettle_pro/main/pictures/card.png)
+
+<img src="https://raw.githubusercontent.com/mirkokg/mi_kettle_pro/main/pictures/card-wifi.png" alt="Card for the Wi-Fi kettles" width="380">
 
 ### Add the card
 The card is installed and registered together with the integration, so there are no extra files to copy and no dashboard resource to add.

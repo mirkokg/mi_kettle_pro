@@ -7,7 +7,8 @@ from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 
 from .coordinator import MiKettleProCoordinator
-from .const import DOMAIN
+from .const import CONF_DEVICE_MODEL, DOMAIN
+from .models import is_wifi
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -58,7 +59,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     await _async_register_card(hass)
 
-    coordinator = MiKettleProCoordinator(hass, entry)
+    if is_wifi(entry.data.get(CONF_DEVICE_MODEL)):
+        from . import wifi_services
+        from .kettle_wifi import WifiKettleCoordinator
+
+        coordinator = WifiKettleCoordinator(hass, entry)
+        wifi_services.async_register(hass)
+    else:
+        coordinator = MiKettleProCoordinator(hass, entry)
     await coordinator.async_setup()
     hass.data[DOMAIN][entry.entry_id] = coordinator
 
@@ -71,7 +79,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     if unload_ok:
         coordinator: MiKettleProCoordinator | None = hass.data[DOMAIN].get(entry.entry_id)
         if coordinator:
-            # Cancel the loop AND gracefully disconnect the BLE link so the
+            # Bluetooth: cancel the loop AND gracefully disconnect the link so the
             # kettle's single connection slot is freed immediately.
             await coordinator.async_shutdown()
         hass.data[DOMAIN].pop(entry.entry_id, None)

@@ -2,7 +2,9 @@
 
 Which Xiaomi / Viomi kettles exist in the Xiaomi Home app, which ones this integration supports, and how each family talks. Written so that support for more models can be added later.
 
-Short answer: **`yunmi.kettle.v9`, `v10`, `v11` and `v12` work.** Everything else uses a different protocol. The models are grouped below by the protocol they use.
+Short answer: **`yunmi.kettle.v9`, `v10`, `v11` and `v12` work.** v1–v7, v13–v16 and the Wi-Fi kettles v19, v20, v21 and ym3pro are supported as beta. Everything else uses a different protocol. The models are grouped below by the protocol they use.
+
+Which entities, settings, actions and events each model gets: [features.md](features.md).
 
 ## How this was checked (December 2026)
 
@@ -54,14 +56,14 @@ Not yet tested on a real kettle by this project; the login was tested on a real 
 
 `v4` is a real but obscure variant (it shares the v1–v5 Mi Home plugin), but Xiaomi publishes no v4 device image — `/home/latest_version` returns no firmware for it in any region — and the shared plugin carries no product ID, so v4's ID can't be recovered from any available source and needs a report from a real device. `v8` is not a product — Xiaomi's registry lists it as an empty entry (no plugin, no firmware), a reserved/abandoned number between the last QN902x kettle (v7) and the first Telink Pro (v9). How the v1–v7 firmware was read, and the default AES key, are in [ota-decryption.md](ota-decryption.md).
 
-### 4. Wi-Fi, miIO / MIoT spec: [Wi-Fi kettles](#wi-fi-kettles-kettle-2-pro-and-3-pro) and [other devices](#other-kettle-type-devices): out of scope for a Bluetooth integration
+### 4. Wi-Fi, miIO / MIoT spec: [Wi-Fi kettles](#wi-fi-kettles-kettle-2-pro-and-3-pro): **beta**; [other devices](#other-kettle-type-devices): not supported
 
 | Model ID | Product |
 |---|---|
 | [`yunmi.kettle.v19`](https://home.miot-spec.com/p/yunmi.kettle.v19) | 米家恒温电水壶 2 Pro (Mi Smart Kettle 2 Pro), China, 2022 — ESP32 |
 | `xiaomi.kettle.v20` | Xiaomi Smart Kettle 2 Pro, EU, 2024 — ESP32 |
 | `xiaomi.kettle.v21` | Xiaomi Smart Kettle 2 Pro, Taiwan, 2024 — ESP32 |
-| `xiaomi.kettle.ym3pro` | 米家恒温电水壶 3 Pro (Mijia kettle 3 Pro), China, 2025 — ESP32-class Wi-Fi SoC (unverified) |
+| `xiaomi.kettle.ym3pro` | 米家恒温电水壶 3 Pro (Mijia kettle 3 Pro), China, 2025 — Xiaomi `lx4` Wi-Fi module |
 | `xiaomi.kettle.mek01`, `mek02`, `mek101`, `mek21` | Mijia / Xiaomi Smart Electric Hot Water Dispenser 5L (thermo pot), 2023–2026 |
 | `yunmi.kettle.r1`, `r2`, `r3`, `r5`, `r7` | Viomi instant hot water dispensers |
 | `morfun.kettle.mf809` | Morfun instant tea bar |
@@ -227,6 +229,7 @@ Checked against both plugins (December 2026), beyond the table above:
 - On connect the plugins only enable `AA02` notifications and read the firmware version from `2A28`: no init writes, time sync, keepalive or polling. The integration reads the version from `FE95` `0004` instead and connects without it if a kettle doesn't have it.
 
 - **OTA:** Xiaomi/NXP-style OTA service `FEE8`, characteristics `003784CF-F7E3-55B4-6C4C-9FD140100A16` and `013784CF-…`.
+- **Firmware check (December 2026, decrypted OTA images of v1, v2, v3, v5, v6, v7; v1–v5 and v6/v7 share their Bluetooth code):** there is **no Bluetooth command that starts or stops heating**. Every write first checks the login flag and then only stores settings and saves them to flash; none of them reaches the heater output or the kettle's own state machine. The keep-warm mode is entered only by the kettle's button or after a boil, so a write can't make an idle kettle heat either. `AA01` accepts only type 0, 1 (temperature clamped to 40–90 °C) and 3 ("Extended warm up"); any other type is refused with ATT error 0x82. `AA04` is clamped to 24 half-hours, so **12 h is a firmware limit** on these kettles (unlike v9–v12). The characteristics are named in the firmware `AA01` YM_SetUp, `AA04` YM_SETUP_TIME, `AA05` YM_WORK_MODE and `AA03` Usr_info. `AA03` is writable but undocumented: its handler is in the chip's ROM and does nothing the apps use, so the integration leaves it alone.
 - **In this integration:** `kettle_legacy.py`. No presets: one keep-warm temperature and duration. There is no command to start heating.
 
 ---
@@ -298,19 +301,38 @@ What the plugins do (checked against all four, December 2026):
 
 ## Wi-Fi kettles (Kettle 2 Pro and 3 Pro)
 
-`yunmi.kettle.v19` (Mi Smart Kettle 2 Pro, China), `xiaomi.kettle.v20` (Xiaomi Smart Kettle 2 Pro, EU), `xiaomi.kettle.v21` (Taiwan) and `xiaomi.kettle.ym3pro` (Mijia kettle 3 Pro). Not supported: they connect over **Wi-Fi** (the v19 firmware is ESP32 / ESP-IDF), not Bluetooth. They speak MIoT spec over Xiaomi's miIO protocol (local UDP port 54321 with the device token, or through the Xiaomi cloud), so they belong in a Wi-Fi integration, such as Xiaomi's official Home Assistant integration, which builds entities from the MIoT spec.
+`yunmi.kettle.v19` (Mi Smart Kettle 2 Pro, China), `xiaomi.kettle.v20` (Xiaomi Smart Kettle 2 Pro, EU), `xiaomi.kettle.v21` (Taiwan) and `xiaomi.kettle.ym3pro` (Mijia Constant Temperature Kettle 3 Pro). **Beta**, not yet tested on a real kettle. Driver: `kettle_wifi.py` over `miio.py`.
 
-Spec (v19 version 2; v20/v21 add `2.7 on`; ym3pro adds an `extend-mode` service):
+They connect over Wi-Fi and speak MIoT spec over Xiaomi's miIO protocol: UDP port 54321 on the home network, encrypted with the device token (32 hexadecimal characters). The integration talks to them directly by IP address, without the Xiaomi cloud.
+
+**Local control:** the firmware of all four models (v19 2.2.7_0048, v20 2.2.7_0016, v21 2.2.7_0014: ESP32, Xiaomi `miot-esp32-sdk` 2.2.7; ym3pro 1.1.3: Xiaomi `lx4` module) has the local miIO handshake and handles `get_properties`, `set_properties` and `action` from the network. From the network it refuses only firmware updates and factory resets. The Xiaomi Home plugins themselves use the cloud for everything.
+
+**No push:** the kettle reports changes only to the cloud, so the integration polls: status every 5 seconds, settings every minute.
+
+Spec (from the firmware's handler names for v19–v21, the Xiaomi Home plugins and the published specs):
 
 | Service | Properties | Actions / events |
 |---|---|---|
-| 2 kettle | status (0 idle, 1 heating, 2 boiling, 3 cooling, 4 keep warm), fault, temperature, target-temperature (40–99 °C), auto-keep-warm, keep-warm-temperature | |
-| 3 function | keep-warm-time (60–1440 min), custom-knob-temp, lift-remember-temp, boiling-reminder, keep-warm-reminder, kettle-lifting, extended-mode, warming-time, target-mode, heat-mode, boil-mode | action stop-work; events start-heating, start-boiling, boiling-complete, start-keep-warm, keep-warm-complete, fault-happen, boiling-reminder, keep-warm-reminder |
-| 4 knob-setting | knob-sequence, knob-one … knob-six (string) | |
-| 5 local-timing | scene-sequence, scene-one … scene-five (string) | action push-water-reminder; event drink-notify |
-| 6 no-disturb | no-disturb | |
+| 2 kettle | 2.1 status (0 idle, 1 heating, 2 boiling, 3 cooling down, 4 keep warm), 2.2 fault (bit 0 E1 sensor, bit 1 E2 heating), 2.3 temperature, 2.4 target-temperature (40–90 °C, 99 = boil), 2.5 auto-keep-warm, 2.6 keep-warm-temperature, 2.7 on (v20, v21, ym3pro) | |
+| 3 function | 3.1 keep-warm-time (60–1440 min), 3.2 custom-knob-temp (Kettle 2 Pro), 3.4 lift-remember-temp, 3.5 boiling-reminder, 3.6 keep-warm-reminder, 3.7 kettle-lifting, 3.8 extended-mode (Kettle 2 Pro), 3.10 warming-time, 3.11 target-mode, 3.12 heat-mode, 3.13 boil-mode (Kettle 2 Pro) | action 3.1 stop-work; events start-heating, start-boiling, boiling-complete, start-keep-warm, keep-warm-complete, fault-happen, boiling-reminder, keep-warm-reminder |
+| 4 knob-setting | 4.1 knob-sequence, 4.2–4.7 knob-one … knob-six | |
+| 5 local-timing | 5.1 scene-sequence, 5.2–5.6 scene-one … scene-five (drink reminders) | action push-water-reminder; event drink-notify |
+| 6 no-disturb | 6.1 no-disturb | |
+| 7 extend-mode (ym3pro) | 7.1 extend-mode-sequence, 7.2–7.7 extend-mode-one … six | |
 
-Unlike the Bluetooth kettles, these can stop heating remotely (`stop-work`).
+The v19–v21 firmware also has handlers for 3.3 and 3.9, which are not in the spec and not used by the app. Their format is unknown, so the integration leaves them alone.
+
+**Starting:** there is no start command. The app writes the program in one `set_properties` request: 2.4 target temperature, 2.5 keep warm, 2.6 keep-warm temperature, 3.1 keep-warm time and 3.11 target mode, plus the stored preset (3.12 or 3.13) when the kettle has one. Target mode is 0 Heat and 1 Boil on the Kettle 2 Pro; 3 Heat on the Kettle 3 Pro, which boils in Heat mode at 99 °C. Custom modes are 10 + their place in the list. The integration does the same. **Stopping** is action 3.1.
+
+**Stored strings:**
+
+| Property | Format | Example |
+|---|---|---|
+| 3.12 heat-mode, 3.13 boil-mode | `temp,keepWarm,warmTemp,warmMinutes` | `70,1,45,1440` |
+| 3.8 extended-mode (Kettle 2 Pro) | modes joined by `_`, each `name,temp,keepWarm,warmTemp,warmMinutes` | `Tea,85,1,70,120_Milk,99,1,45,60` |
+| 7.2–7.7 (Kettle 3 Pro) | `base64(name),temp,keepWarm,warmTemp,warmMinutes`; 7.1 lists the used slots in order | `5rip5rC0,45,1,45,1440`, `1,2,3,0,0,0` |
+| 4.2–4.7 knob presets | `name,boilFirst,warmTemp,warmMinutes` (Kettle 3 Pro: name in base64) | `Milk,1,45,1440` |
+| 5.2–5.6 drink reminders | `HHMM,HHMM,intervalMinutes,enabled`, in China time (UTC+8) | `0900,2100,60,1` |
 
 ## Other kettle-type devices
 
@@ -325,5 +347,5 @@ All Wi-Fi, all MIoT spec (or miIO) devices; listed for completeness:
 ## Adding support for another model
 
 1. Confirm the family with the table above (model ID, Bluetooth name, firmware version).
-2. Add the model to `models.py` with its family and product ID (and its Bluetooth name, if it has its own). The family decides the driver: `mi_kettle_pro_ble.py` (Pro gen 1), `kettle_spec.py` (Pro gen 2) or `kettle_legacy.py` (Kettle gen 0).
+2. Add the model to `models.py` with its family and product ID (and its Bluetooth name, if it has its own). The family decides the driver: `mi_kettle_pro_ble.py` (Pro gen 1), `kettle_spec.py` (Pro gen 2), `kettle_legacy.py` (Kettle gen 0) or `kettle_wifi.py` (Wi-Fi).
 3. Test with a real kettle and add it to the README.

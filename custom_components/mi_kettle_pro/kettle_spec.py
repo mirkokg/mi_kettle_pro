@@ -197,6 +197,8 @@ class MiKettleSpecDevice(KettleDevice):
         CAP_PRESETS, CAP_PRESET_SELECT, CAP_WARM_AFTER_BOIL, CAP_MEMORY,
         CAP_ERROR, CAP_WARM_ELAPSED,
     })
+    # The v13-v16 app offers 0.5-12 h.
+    preset_hours_min = 0.5
 
     def __init__(self, ble_client: BleakClient, token: str, model: str = "yunmi.kettle.v14"):
         super().__init__(ble_client, token)

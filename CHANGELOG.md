@@ -2,6 +2,26 @@
 
 Notable changes to this integration. Full notes for each version are on the [releases page](https://github.com/mirkokg/mi_kettle_pro/releases).
 
+## [0.11.0] - 2026-12-21
+
+Support for the **Wi-Fi kettles** (beta): Mi Smart Kettle 2 Pro (`yunmi.kettle.v19`), Xiaomi Smart Kettle 2 Pro (`xiaomi.kettle.v20`, `v21`) and Mijia Kettle 3 Pro (`xiaomi.kettle.ym3pro`). Home Assistant talks to them on your network over miIO (UDP 54321) with the device token; no cloud. Tested against a simulated kettle, not yet on a real one: please [report](https://github.com/mirkokg/mi_kettle_pro/issues) what works. Bluetooth kettles are unchanged.
+
+### Added
+- Setup: **Wi-Fi kettle: enter token and IP address**. Sign in with Xiaomi account also lists Wi-Fi kettles and fills in the IP address and token. The options let you change the IP address and token.
+- Entities for the Wi-Fi kettles: status, water and target temperature, fault, running program, lifted, warming time; Heat and Boil settings (temperature, keep warm, keep-warm temperature and time); switches for lift memory, boil and keep-warm reminders, do not disturb, knob temperature modes (Kettle 2 Pro) and power; **Boil**, **Heat** and **Stop** buttons; a **Mode** select that starts Boil, Heat or a custom mode; heating-cycle and fault events; firmware version and Wi-Fi signal.
+- Actions to save and delete custom modes, knob presets and drink reminders, including settings the Xiaomi Home plugin reads but doesn't show.
+- Dashboard card: a layout for the Wi-Fi kettles after their Xiaomi Home screens, with Start on every mode, Stop (asking first, like the app, when it would also cancel keep warm), and the Heat and Boil settings. The Kettle 3 Pro gets its own variant: one Heat card whose temperature goes on to Boil, and the state under the kettle name.
+- [doc/features.md](doc/features.md): sensors, settings, actions and events per model.
+
+### Changed
+- Dashboard card: every layout now follows the Xiaomi Home plugin of its model more closely. Mi Smart Kettle Pro (v9–v12) and Pro 2 (v13–v16): the plugin's error card and "Connecting device…" screen, bubbles and waves per temperature level, "Kept warm for 1 h and 25 min", controls greyed out while offline or faulted, and the plugin's sizes and dark colours; v13–v16 keep their own rules (waves shown, black dark mode, larger number). Mi Kettle (v1–v5) and Viomi (v6/v7): layouts, texts, bubbles, background circles and the temperature ruler after their plugins.
+- Kettle 3 Pro: the Heat temperature goes up to Boil (99 °C), like its app; 91–98 °C are refused.
+- Mi Smart Kettle Pro 2 (v13–v16): a preset can keep warm for as little as 0.5 h, the range of its app (was 1 h).
+- [doc/models.md](doc/models.md): the Mi Kettle and Viomi kettles (v1–v7) have no remote start or stop over Bluetooth. A second check of their firmware confirmed it.
+
+### Fixed
+- Changing the options (token, MAC, poll interval) now reloads the integration; before, it took a Home Assistant restart.
+
 ## [0.10.1] - 2026-12-20
 
 ### Changed

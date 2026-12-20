@@ -8,7 +8,8 @@
           "cloud": "Sign in with Xiaomi account",
           "qr": "Sign in with a QR code (Xiaomi Home app)",
           "ble": "Set up without Xiaomi account (Bluetooth)",
-          "manual": "Enter token and MAC manually"
+          "manual": "Bluetooth kettle: enter token and MAC address",
+          "manual_wifi": "Wi-Fi kettle: enter token and IP address"
         }
       },
       "cloud": {
@@ -42,7 +43,7 @@
       },
       "pick": {
         "title": "Choose the kettle",
-        "description": "Found {count} kettle(s) on the account. The token and MAC address come from the account.\n\nAll entity IDs are built from the device name; with the default name they start with `mi_kettle_pro`.",
+        "description": "Found {count} kettle(s) on the account. The token, and the MAC or IP address, come from the account.\n\nAll entity IDs are built from the device name; with the default name they start with `mi_kettle_pro`.",
         "data": {
           "device": "Kettle",
           "device_name": "Device name"
@@ -76,6 +77,20 @@
       "ble_failed": {
         "title": "Binding failed",
         "description": "{error}\n\nCheck that the kettle is on its base and the Xiaomi Home app is closed, then click **Submit** to try again."
+      },
+      "manual_wifi": {
+        "title": "Wi-Fi kettle: enter token and IP address",
+        "description": "For the Smart Kettle 2 Pro (yunmi.kettle.v19, xiaomi.kettle.v20, v21) and the Kettle 3 Pro (xiaomi.kettle.ym3pro). Home Assistant talks to the kettle on your network, without the Xiaomi cloud. Give the kettle a fixed IP address in your router.",
+        "data": {
+          "host": "IP address",
+          "device_token": "Device token",
+          "device_name": "Device name"
+        },
+        "data_description": {
+          "host": "For example 192.168.1.50",
+          "device_token": "32 hexadecimal characters",
+          "device_name": "All entity IDs are built from it."
+        }
       }
     },
     "error": {
@@ -85,15 +100,19 @@
       "login_failed": "Sign-in failed.",
       "cannot_connect": "Can't reach the Xiaomi servers.",
       "qr_not_confirmed": "The login hasn't been confirmed in the app yet. Scan the code, confirm, then click Submit again.",
-      "incomplete_device": "The account has no token or MAC address for this kettle. Enter them manually."
+      "incomplete_device": "The account has no token or MAC address for this kettle. Enter them manually.",
+      "invalid_wifi_token_format": "A Wi-Fi kettle's token is exactly 32 hexadecimal characters.",
+      "wifi_no_answer": "The kettle didn't answer. Check the IP address and the token, and that the kettle is on its base.",
+      "wifi_unsupported": "This device answered, but it isn't a supported Wi-Fi kettle.",
+      "incomplete_wifi_device": "The account has no token or IP address for this kettle. Enter them manually."
     },
     "abort": {
       "already_configured": "This kettle is already added.",
       "cannot_connect": "Can't reach the Xiaomi servers. Try again, or enter the token and MAC manually.",
-      "no_kettles": "No Mi Smart Kettle on this account. Check that you signed in with the account the kettle is paired with in Xiaomi Home.",
+      "no_kettles": "No supported kettle on this account. Check that you signed in with the account the kettle is paired with in Xiaomi Home.",
       "no_kettles_nearby": "Home Assistant doesn't hear any Mi Smart Kettle that isn't added yet. Put the kettle on its base, check your Bluetooth adapter or proxy, and try again.",
       "already_in_progress": "Setup for this kettle is already in progress.",
-      "unsupported_kettles": "The account only has devices this integration can't control: {models}. It supports Xiaomi's Bluetooth kettles yunmi.kettle.v1, v2, v3, v5, v6, v7 and v9 to v16; Wi-Fi kettles such as the Kettle 2 Pro need a Wi-Fi integration. See the README.",
+      "unsupported_kettles": "The account only has devices this integration can't control: {models}. It supports Xiaomi's Bluetooth kettles yunmi.kettle.v1, v2, v3, v5, v6, v7 and v9 to v16, and the Wi-Fi kettles yunmi.kettle.v19, xiaomi.kettle.v20, v21 and ym3pro. See the README.",
       "not_supported": "This device isn't a supported kettle. Supported are the Bluetooth kettles yunmi.kettle.v1, v2, v3, v5, v6, v7 and v9 to v16."
     },
     "flow_title": "{name}",
@@ -148,6 +167,21 @@
       },
       "signal_strength": {
         "name": "Signal strength"
+      },
+      "target_temperature": {
+        "name": "Target temperature"
+      },
+      "program": {
+        "name": "Program"
+      },
+      "warming_time": {
+        "name": "Warming time"
+      },
+      "knob_presets": {
+        "name": "Knob presets"
+      },
+      "drink_reminders": {
+        "name": "Drink reminders"
       }
     },
     "number": {
@@ -162,6 +196,21 @@
       },
       "keep_warm_hours": {
         "name": "Keep-warm time"
+      },
+      "heat_temperature": {
+        "name": "Heat temperature"
+      },
+      "heat_keep_warm_temperature": {
+        "name": "Heat: keep-warm temperature"
+      },
+      "heat_keep_warm_hours": {
+        "name": "Heat: keep-warm time"
+      },
+      "boil_keep_warm_temperature": {
+        "name": "Boil: keep-warm temperature"
+      },
+      "boil_keep_warm_hours": {
+        "name": "Boil: keep-warm time"
       }
     },
     "select": {
@@ -174,6 +223,9 @@
           "boil_then_cool": "Cool down to the set temperature",
           "heat_up": "Warm up to the set temperature"
         }
+      },
+      "mode": {
+        "name": "Mode"
       }
     },
     "switch": {
@@ -188,6 +240,27 @@
       },
       "no_reboil": {
         "name": "Do not boil again"
+      },
+      "heat_keep_warm": {
+        "name": "Heat: keep warm afterwards"
+      },
+      "boil_keep_warm": {
+        "name": "Boil: keep warm afterwards"
+      },
+      "boiling_reminder": {
+        "name": "Boiling reminder"
+      },
+      "keep_warm_reminder": {
+        "name": "Keep-warm reminder"
+      },
+      "do_not_disturb": {
+        "name": "Do not disturb"
+      },
+      "knob_temperature_modes": {
+        "name": "Knob uses presets"
+      },
+      "power": {
+        "name": "Power"
       }
     },
     "event": {
@@ -199,7 +272,8 @@
               "heating_started": "Heating started",
               "boil_finished": "Boil finished",
               "target_reached": "Target temperature reached",
-              "stopped": "Heating stopped"
+              "stopped": "Heating stopped",
+              "keep_warm_finished": "Keep warm finished"
             }
           }
         }
@@ -230,6 +304,9 @@
     "binary_sensor": {
       "connected": {
         "name": "Connected"
+      },
+      "lifted": {
+        "name": "Lifted"
       }
     },
     "button": {
@@ -238,6 +315,12 @@
       },
       "keep_warm": {
         "name": "Keep warm"
+      },
+      "heat": {
+        "name": "Heat"
+      },
+      "stop": {
+        "name": "Stop"
       }
     }
   },
@@ -252,7 +335,151 @@
           "poll_interval": "Poll Interval (seconds)",
           "temperature_unit": "Temperature Unit",
           "heat_temperature": "Heating Temperature",
-          "warm_temperature": "Keep Warm Temperature"
+          "warm_temperature": "Keep Warm Temperature",
+          "host": "IP address (Wi-Fi kettles)"
+        }
+      }
+    },
+    "error": {
+      "invalid_poll_interval": "Poll interval must be between 10 and 300 seconds",
+      "invalid_device_token_format": "The token must be exactly 24 hexadecimal characters.",
+      "invalid_wifi_token_format": "A Wi-Fi kettle's token is exactly 32 hexadecimal characters."
+    }
+  },
+  "services": {
+    "save_mode": {
+      "name": "Save custom mode",
+      "description": "Add a mode to a Wi-Fi kettle, or change the one with the same name. Up to 6 modes.",
+      "fields": {
+        "device_id": {
+          "name": "Kettle",
+          "description": "A Wi-Fi kettle."
+        },
+        "name": {
+          "name": "Name",
+          "description": "Up to 30 bytes, without comma or underscore."
+        },
+        "boil": {
+          "name": "Boil",
+          "description": "Boil instead of heating to the temperature."
+        },
+        "temperature": {
+          "name": "Temperature",
+          "description": "Heat to this temperature (40-90 °C)."
+        },
+        "keep_warm": {
+          "name": "Keep warm",
+          "description": "Keep warm afterwards."
+        },
+        "keep_warm_temperature": {
+          "name": "Keep-warm temperature",
+          "description": "40-90 °C, not above the heating temperature."
+        },
+        "keep_warm_hours": {
+          "name": "Keep-warm time",
+          "description": "1-24 hours."
+        }
+      }
+    },
+    "delete_mode": {
+      "name": "Delete custom mode",
+      "description": "Remove a mode from a Wi-Fi kettle.",
+      "fields": {
+        "device_id": {
+          "name": "Kettle",
+          "description": "A Wi-Fi kettle."
+        },
+        "name": {
+          "name": "Name",
+          "description": "The mode's name."
+        }
+      }
+    },
+    "set_knob_preset": {
+      "name": "Set knob preset",
+      "description": "Set one of the 6 presets the kettle's knob steps through when 'Knob uses presets' is on.",
+      "fields": {
+        "device_id": {
+          "name": "Kettle",
+          "description": "A Wi-Fi kettle."
+        },
+        "slot": {
+          "name": "Slot",
+          "description": "1-6."
+        },
+        "name": {
+          "name": "Name",
+          "description": "Up to 30 bytes, without comma or underscore."
+        },
+        "boil_first": {
+          "name": "Boil first",
+          "description": "Boil, then cool down to the temperature."
+        },
+        "temperature": {
+          "name": "Temperature",
+          "description": "Hold this temperature (40-90 °C)."
+        },
+        "keep_warm_hours": {
+          "name": "Keep-warm time",
+          "description": "1-24 hours."
+        }
+      }
+    },
+    "delete_knob_preset": {
+      "name": "Delete knob preset",
+      "description": "Empty one knob preset slot.",
+      "fields": {
+        "device_id": {
+          "name": "Kettle",
+          "description": "A Wi-Fi kettle."
+        },
+        "slot": {
+          "name": "Slot",
+          "description": "1-6."
+        }
+      }
+    },
+    "set_drink_reminder": {
+      "name": "Set drink reminder",
+      "description": "The kettle reminds you to drink every interval between the start and end time. Reminders reach the Xiaomi Home app through the cloud.",
+      "fields": {
+        "device_id": {
+          "name": "Kettle",
+          "description": "A Wi-Fi kettle."
+        },
+        "slot": {
+          "name": "Slot",
+          "description": "1-5."
+        },
+        "start": {
+          "name": "Start",
+          "description": "Local time, HH:MM."
+        },
+        "end": {
+          "name": "End",
+          "description": "Local time, HH:MM."
+        },
+        "interval": {
+          "name": "Interval",
+          "description": "Minutes between reminders."
+        },
+        "enabled": {
+          "name": "Enabled",
+          "description": "On or off."
+        }
+      }
+    },
+    "delete_drink_reminder": {
+      "name": "Delete drink reminder",
+      "description": "Empty one drink reminder slot.",
+      "fields": {
+        "device_id": {
+          "name": "Kettle",
+          "description": "A Wi-Fi kettle."
+        },
+        "slot": {
+          "name": "Slot",
+          "description": "1-5."
         }
       }
     }

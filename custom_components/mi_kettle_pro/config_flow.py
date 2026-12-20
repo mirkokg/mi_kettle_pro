@@ -22,7 +22,7 @@ from homeassistant.config_entries import (
     ConfigFlowResult,
     OptionsFlow,
 )
-from homeassistant.const import CONF_MAC
+from homeassistant.const import CONF_HOST, CONF_MAC
 from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_create_clientsession
 
@@ -35,13 +35,16 @@ from .cloud import (
     normalize_mac,
 )
 from .coordinator import _create_device
+from .miio import MiioClient, MiioError
 from .models import (
     DEFAULT_MODEL,
     FAMILY_LEGACY,
+    FAMILY_WIFI,
     MODELS,
     KettleModel,
     get_model,
     is_supported,
+    is_wifi,
     model_from_advertisement,
 )
 from .register import RegisterError, Registration, register
@@ -68,6 +71,7 @@ MODEL_SELECTOR = selector.SelectSelector(
         options=[
             selector.SelectOptionDict(value=m.model, label=f"{m.model} ({m.name})")
             for m in MODELS.values()
+            if m.family != FAMILY_WIFI
         ],
         mode=selector.SelectSelectorMode.DROPDOWN,
     )
@@ -78,6 +82,14 @@ STEP_MANUAL_SCHEMA = vol.Schema(
         vol.Required(CONF_MAC): str,
         vol.Required(CONF_DEVICE_TOKEN): str,
         vol.Required(CONF_DEVICE_MODEL, default=DEFAULT_MODEL): MODEL_SELECTOR,
+        vol.Required(CONF_DEVICE_NAME, default=DEFAULT_DEVICE_NAME): str,
+    }
+)
+
+STEP_MANUAL_WIFI_SCHEMA = vol.Schema(
+    {
+        vol.Required(CONF_HOST): str,
+        vol.Required(CONF_DEVICE_TOKEN): str,
         vol.Required(CONF_DEVICE_NAME, default=DEFAULT_DEVICE_NAME): str,
     }
 )
@@ -98,9 +110,9 @@ STEP_CLOUD_SCHEMA = vol.Schema(
 STEP_CODE_SCHEMA = vol.Schema({vol.Required(CONF_CODE): str})
 
 
-def validate_device_token(token: str) -> bool:
-    """A token is exactly 24 hexadecimal characters."""
-    return bool(re.fullmatch(r"[0-9a-fA-F]{24}", token))
+def validate_device_token(token: str, wifi: bool = False) -> bool:
+    """A Bluetooth token is 24 hexadecimal characters, a Wi-Fi token 32."""
+    return bool(re.fullmatch(r"[0-9a-fA-F]{%d}" % (32 if wifi else 24), token))
 
 
 def _image_markdown(image: bytes) -> str:
@@ -153,7 +165,7 @@ class MiKettleProConfigFlow(ConfigFlow, domain=DOMAIN):
         """Choose how to get the token."""
         return self.async_show_menu(
             step_id="user",
-            menu_options=["cloud", "qr", "ble", "manual"],
+            menu_options=["cloud", "qr", "ble", "manual", "manual_wifi"],
             description_placeholders={
                 "found": (
                 f"Found **{self._model.name if self._model else 'kettle'}** at **{self._address}**.\n\n"
@@ -192,6 +204,55 @@ class MiKettleProConfigFlow(ConfigFlow, domain=DOMAIN):
                 },
             ),
             errors=errors,
+        )
+
+    async def async_step_manual_wifi(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Enter the IP address and token of a Wi-Fi kettle by hand."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            host = user_input[CONF_HOST].strip()
+            token = user_input[CONF_DEVICE_TOKEN].strip()
+            if not validate_device_token(token, wifi=True):
+                errors[CONF_DEVICE_TOKEN] = "invalid_wifi_token_format"
+            else:
+                error = await self._create_wifi(host, token, user_input[CONF_DEVICE_NAME])
+                if isinstance(error, str):
+                    errors["base"] = error
+                else:
+                    return error
+
+        return self.async_show_form(
+            step_id="manual_wifi",
+            data_schema=self.add_suggested_values_to_schema(STEP_MANUAL_WIFI_SCHEMA, user_input),
+            errors=errors,
+        )
+
+    async def _create_wifi(self, host: str, token: str, name: str) -> ConfigFlowResult | str:
+        """Ask the kettle for its model and MAC, then create the entry; an error key on failure."""
+        try:
+            info = await MiioClient(host, token).info()
+        except (MiioError, OSError) as err:
+            _LOGGER.debug("Wi-Fi kettle at %s did not answer: %r", host, err)
+            return "wifi_no_answer"
+        model = str(info.get("model") or "")
+        mac = normalize_mac(str(info.get("mac") or ""))
+        if not is_wifi(model) or not is_supported(model):
+            return "wifi_unsupported"
+        if mac is None:
+            return "wifi_no_answer"
+        await self.async_set_unique_id(mac.replace(":", ""), raise_on_progress=False)
+        self._abort_if_unique_id_configured(updates={CONF_HOST: host})
+        return self.async_create_entry(
+            title=self.get_entry_name(),
+            data={
+                CONF_HOST: host,
+                CONF_MAC: mac,
+                CONF_DEVICE_TOKEN: token.lower(),
+                CONF_DEVICE_NAME: name,
+                CONF_DEVICE_MODEL: model,
+            },
         )
 
     # --- Xiaomi account: password -----------------------------------------
@@ -368,7 +429,17 @@ class MiKettleProConfigFlow(ConfigFlow, domain=DOMAIN):
         if user_input is not None:
             kettle = self._kettles[user_input[CONF_DEVICE]]
             mac = normalize_mac(kettle.mac)
-            if mac is None or not validate_device_token(kettle.token):
+            if is_wifi(kettle.model):
+                if not kettle.ip or not validate_device_token(kettle.token, wifi=True):
+                    errors["base"] = "incomplete_wifi_device"
+                else:
+                    result = await self._create_wifi(
+                        kettle.ip, kettle.token, user_input[CONF_DEVICE_NAME]
+                    )
+                    if not isinstance(result, str):
+                        return result
+                    errors["base"] = result
+            elif mac is None or not validate_device_token(kettle.token):
                 errors["base"] = "incomplete_device"
             else:
                 return await self._create(
@@ -380,14 +451,18 @@ class MiKettleProConfigFlow(ConfigFlow, domain=DOMAIN):
         default = None
         for k in self._kettles.values():
             mac = normalize_mac(k.mac) or k.mac or "?"
-            notes = [k.model, mac]
+            notes = [k.model, f"Wi-Fi {k.ip or '?'}" if is_wifi(k.model) else mac]
             if mac.replace(":", "") in configured:
                 notes.append("already added")
             else:
                 if self._address and normalize_mac(k.mac) == self._address:
                     default = k.did
                 default = default or k.did
-                if normalize_mac(k.mac) and bluetooth.async_address_present(self.hass, mac, True):
+                if (
+                    not is_wifi(k.model)
+                    and normalize_mac(k.mac)
+                    and bluetooth.async_address_present(self.hass, mac, True)
+                ):
                     notes.append("in range")
             options.append(
                 selector.SelectOptionDict(value=k.did, label=f"{k.name} ({', '.join(notes)})")
@@ -585,25 +660,39 @@ class MiKettleProOptionsFlow(OptionsFlow):
         data = self.config_entry.data
         options = self.config_entry.options
         errors: dict[str, str] = {}
+        wifi = is_wifi(data.get(CONF_DEVICE_MODEL))
+        if wifi and user_input is not None:
+            # Wi-Fi kettles are polled on a fixed schedule; only the address and token change.
+            user_input = {**user_input, CONF_HOST: user_input[CONF_HOST].strip()}
 
         if user_input is not None:
             # Validate the input
-            if (
-                user_input[CONF_POLL_INTERVAL] < 10
-                or user_input[CONF_POLL_INTERVAL] > 300
-            ):
+            if not wifi and not 10 <= user_input[CONF_POLL_INTERVAL] <= 300:
                 errors["base"] = "invalid_poll_interval"
-            elif not validate_device_token(user_input[CONF_DEVICE_TOKEN]):
-                errors["base"] = "invalid_device_token_format"
+            elif not validate_device_token(user_input[CONF_DEVICE_TOKEN], wifi=wifi):
+                errors["base"] = (
+                    "invalid_wifi_token_format" if wifi else "invalid_device_token_format"
+                )
             else:
                 new_data = {**self.config_entry.data, **user_input}
                 self.hass.config_entries.async_update_entry(
                     self.config_entry,
                     data=new_data,
                 )
+                # Reconnect with the new token or address.
+                self.hass.config_entries.async_schedule_reload(self.config_entry.entry_id)
 
                 # Update the options
                 return self.async_create_entry(data=options)
+
+        if wifi:
+            options_schema = vol.Schema(
+                {
+                    vol.Required(CONF_HOST, default=data.get(CONF_HOST, "")): str,
+                    vol.Required(CONF_DEVICE_TOKEN, default=data.get(CONF_DEVICE_TOKEN, "")): str,
+                }
+            )
+            return self.async_show_form(step_id="init", data_schema=options_schema, errors=errors)
 
         options_schema = vol.Schema(
             {

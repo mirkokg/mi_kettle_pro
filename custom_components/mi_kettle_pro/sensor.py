@@ -18,8 +18,9 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import DOMAIN, CONF_TEMPERATURE_UNIT, MI_ACTION_MAP, MI_ERROR_MAP
-from .coordinator import MiKettleProCoordinator
+from . import wifi_entities
 from .entity import MiKettleProEntity
+from .kettle_wifi import WifiKettleCoordinator
 from .kettle_base import (
     CAP_DONE,
     CAP_ERROR,
@@ -35,7 +36,10 @@ async def async_setup_entry(
     entry: ConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
-    coordinator: MiKettleProCoordinator = hass.data[DOMAIN][entry.entry_id]
+    coordinator = hass.data[DOMAIN][entry.entry_id]
+    if isinstance(coordinator, WifiKettleCoordinator):
+        async_add_entities(wifi_entities.sensors(coordinator))
+        return
     caps = coordinator.capabilities
     entities: list[SensorEntity] = [
         MiKettleProStatusSensor(coordinator),

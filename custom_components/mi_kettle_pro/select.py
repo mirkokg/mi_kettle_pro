@@ -9,8 +9,9 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import DOMAIN, PRESET_COUNT
-from .coordinator import MiKettleProCoordinator
+from . import wifi_entities
 from .entity import MiKettleProEntity
+from .kettle_wifi import WifiKettleCoordinator
 from .kettle_base import CAP_KEEP_WARM_TYPE, CAP_PRESET_SELECT
 
 _LOGGER = logging.getLogger(__name__)
@@ -21,7 +22,10 @@ async def async_setup_entry(
     entry: ConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
-    coordinator: MiKettleProCoordinator = hass.data[DOMAIN][entry.entry_id]
+    coordinator = hass.data[DOMAIN][entry.entry_id]
+    if isinstance(coordinator, WifiKettleCoordinator):
+        async_add_entities(wifi_entities.selects(coordinator))
+        return
     caps = coordinator.capabilities
     entities: list[SelectEntity] = []
     if CAP_PRESET_SELECT in caps:

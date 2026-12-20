@@ -1,0 +1,129 @@
+# Wi-Fi kettles only (Smart Kettle 2 Pro, Kettle 3 Pro). Names and descriptions are in strings.json.
+.device: &device
+  required: true
+  selector:
+    device:
+      integration: mi_kettle_pro
+.temperature: &temperature
+  selector:
+    number:
+      min: 40
+      max: 90
+      step: 1
+      unit_of_measurement: "°C"
+      mode: slider
+.hours: &hours
+  selector:
+    number:
+      min: 1
+      max: 24
+      step: 0.5
+      unit_of_measurement: h
+      mode: slider
+.reminder_slot: &reminder_slot
+  required: true
+  selector:
+    number:
+      min: 1
+      max: 5
+      mode: box
+.knob_slot: &knob_slot
+  required: true
+  selector:
+    number:
+      min: 1
+      max: 6
+      mode: box
+
+save_mode:
+  fields:
+    device_id: *device
+    name:
+      required: true
+      example: Tea
+      selector:
+        text:
+    boil:
+      default: false
+      selector:
+        boolean:
+    temperature:
+      <<: *temperature
+      default: 90
+    keep_warm:
+      default: false
+      selector:
+        boolean:
+    keep_warm_temperature:
+      <<: *temperature
+      default: 45
+    keep_warm_hours:
+      <<: *hours
+      default: 12
+
+delete_mode:
+  fields:
+    device_id: *device
+    name:
+      required: true
+      example: Tea
+      selector:
+        text:
+
+set_knob_preset:
+  fields:
+    device_id: *device
+    slot: *knob_slot
+    name:
+      required: true
+      example: Milk
+      selector:
+        text:
+    boil_first:
+      default: false
+      selector:
+        boolean:
+    temperature:
+      <<: *temperature
+      required: true
+    keep_warm_hours:
+      <<: *hours
+      default: 12
+
+delete_knob_preset:
+  fields:
+    device_id: *device
+    slot: *knob_slot
+
+set_drink_reminder:
+  fields:
+    device_id: *device
+    slot: *reminder_slot
+    start:
+      required: true
+      example: "08:00"
+      selector:
+        time:
+    end:
+      required: true
+      example: "20:00"
+      selector:
+        time:
+    interval:
+      default: 60
+      selector:
+        number:
+          min: 15
+          max: 240
+          step: 15
+          unit_of_measurement: min
+          mode: slider
+    enabled:
+      default: true
+      selector:
+        boolean:
+
+delete_drink_reminder:
+  fields:
+    device_id: *device
+    slot: *reminder_slot

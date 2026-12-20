@@ -27,6 +27,7 @@ class MiKettleProCoordinator(DataUpdateCoordinator[Optional[MiKettleStatus]]):
         # Which entities exist depends on the protocol family, known before connecting.
         self.capabilities: frozenset[str] = _driver_class(self.model).capabilities
         self.preset_hours_max: float = _driver_class(self.model).preset_hours_max
+        self.preset_hours_min: float = _driver_class(self.model).preset_hours_min
 
         self.device: Optional[KettleDevice] = None
         self._client = None

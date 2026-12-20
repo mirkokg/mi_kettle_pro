@@ -73,6 +73,8 @@ class KettleDevice:
     capabilities: frozenset[str] = frozenset()
     # Longest keep-warm time a preset accepts, in hours (0.5 h steps).
     preset_hours_max: float = 12
+    # Shortest one: 1 h, except 0.5 h on v13-v16 (their app's range).
+    preset_hours_min: float = 1
 
     def __init__(self, ble_client: BleakClient, token: str):
         self._client = ble_client

@@ -18,7 +18,9 @@ from .const import (
     MIN_PRESET_HOURS,
 )
 from .coordinator import MiKettleProCoordinator
+from . import wifi_entities
 from .entity import MiKettleProEntity
+from .kettle_wifi import WifiKettleCoordinator
 from .kettle_base import CAP_KEEP_WARM_HOURS, CAP_KEEP_WARM_TEMP, CAP_PRESETS
 from .kettle_legacy import KEEP_WARM_HOURS_MAX, KEEP_WARM_HOURS_MIN, KEEP_WARM_TEMP_MAX, KEEP_WARM_TEMP_MIN
 
@@ -30,7 +32,10 @@ async def async_setup_entry(
     entry: ConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
-    coordinator: MiKettleProCoordinator = hass.data[DOMAIN][entry.entry_id]
+    coordinator = hass.data[DOMAIN][entry.entry_id]
+    if isinstance(coordinator, WifiKettleCoordinator):
+        async_add_entities(wifi_entities.numbers(coordinator))
+        return
     caps = coordinator.capabilities
     entities: list[NumberEntity] = []
     if CAP_PRESETS in caps:
@@ -96,6 +101,7 @@ class MiKettleProPresetDuration(_PresetNumber):
         super().__init__(coordinator, index)
         # 24 h on v9-v12, 12 h on v13-v16 (see KettleDevice.preset_hours_max)
         self._attr_native_max_value = coordinator.preset_hours_max
+        self._attr_native_min_value = coordinator.preset_hours_min
         self._attr_translation_key = "preset_duration"
         self._attr_translation_placeholders = {"preset": str(self._preset_no)}
 

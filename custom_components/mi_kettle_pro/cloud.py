@@ -67,6 +67,8 @@ class CloudDevice:
     mac: str
     token: str
     region: str
+    # Wi-Fi devices only: the address on the home network.
+    ip: str = ""
 
 
 # --- signing --------------------------------------------------------------
@@ -152,14 +154,17 @@ def normalize_mac(mac: str) -> str | None:
 # AA01-AA05 settings/status service). Checked against the Mi Home plugins and
 # firmware: v9-v12 share one plugin and firmware family (Telink TLSR8269).
 # v1-v7 use the older RC4 login, v13-v16 (Telink 8251) use MIoT spec
-# properties instead of AA0x, v19 is Wi-Fi. yunmi.kettle.r* are water dispensers.
+# properties instead of AA0x, v19-v21 and ym3pro are Wi-Fi (local miIO).
+# yunmi.kettle.r* and xiaomi.kettle.mek* are water dispensers.
 # Supported models live in models.py; re-exported here for older imports.
 from .models import SUPPORTED_MODELS, is_supported  # noqa: E402,F401
 
 
 def is_kettle(model: str) -> bool:
-    """Any Viomi/Mi kettle, supported or not (not the r* water dispensers)."""
-    return model.startswith("yunmi.kettle.v")
+    """Any Viomi/Mi kettle, supported or not (not the water dispensers)."""
+    return model.startswith("yunmi.kettle.v") or (
+        model.startswith("xiaomi.kettle.") and not model.startswith("xiaomi.kettle.mek")
+    )
 
 
 # --- HTTP -----------------------------------------------------------------
@@ -486,6 +491,7 @@ class XiaomiCloud:
                 mac=str(d.get("mac") or ""),
                 token=str(d.get("token") or ""),
                 region=region,
+                ip=str(d.get("localip") or ""),
             )
             for d in found.values()
         ]
