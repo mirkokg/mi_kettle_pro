@@ -180,7 +180,10 @@ class KettleDevice:
     async def press_button(self, button: str):
         raise NotImplementedError
 
-    async def start_heat(self):
+    async def start_heat(self, target: int) -> tuple[int, int] | None:
+        raise NotImplementedError
+
+    async def finish_heat(self, restore: tuple[int, int] | None, stop: bool = True) -> bool:
         raise NotImplementedError
 
     async def stop_heat(self) -> bool:

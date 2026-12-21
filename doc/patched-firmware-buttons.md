@@ -58,15 +58,16 @@ Your entity ids depend on the device name. Make sure there is enough water in th
 
 ## Heat to temperature (HomeKit and Siri)
 
-With firmware 4.1.0_P004 the kettle also gets a **Heat to temperature** entity (`water_heater`). It heats the water once to a temperature you choose, 40–100 °C, and then turns itself off:
+With firmware 4.1.0_P004 the kettle also gets a **Heat to temperature** entity (`water_heater`). It brings the water to a temperature you choose, 40–100 °C, once, and then turns itself off:
 
-- Set the temperature and switch it on (operation mode **Electric**, or `water_heater.turn_on`).
-- Home Assistant starts a boil and sends stop as soon as the water reaches the target. The entity then goes back to **Off** by itself. At 100 °C it is a normal boil that the kettle ends itself.
-- It does not use keep warm, so your presets and the active preset stay as they are, and any temperature works, not only the five presets.
-- If the water is already at or above the target, nothing happens.
-- Lifting the kettle, pressing its button or a fault ends the heat (Off). Switching it off stops the kettle.
-- The temperature reading lags the water a little, so it can end 1–3 °C above the target.
-- If Home Assistant restarts while heating, the kettle just finishes its boil.
+- Set the temperature and switch it on (operation mode **Electric**, or `water_heater.turn_on`). It ends as soon as the water reaches the target and goes back to **Off** by itself.
+- **Below 100 °C** it uses keep warm, with the active preset set to your target for the run. The kettle then eases off near the target itself instead of heating at full power, so it overshoots less than a stopped boil. Home Assistant stops it once the target is reached and puts your preset temperature back.
+- **91–99 °C is experimental.** The Mi Home app stops presets at 90 °C; the firmware accepts higher values, but keep warm that close to boiling is not verified yet.
+- **100 °C** is a normal boil that the kettle ends itself.
+- **Safety limit:** a run that hasn't reached its target after 15 minutes is stopped and the preset put back (water near boiling may never settle at 95–99 °C, for example at altitude).
+- **Water already hotter than the target:** nothing is switched on. It stays on until the water has cooled to the target, then Off, so it can tell you when the water is ready.
+- Lifting the kettle, pressing its button or a fault ends it (Off) and puts the preset back. Switching it off stops the kettle.
+- If Home Assistant restarts during a keep-warm run, the preset is put back (and the run stopped) the next time the kettle connects.
 
 **HomeKit:** expose the entity with the HomeKit Bridge. The Home app shows it as a thermostat with Off / Heat, the target temperature (40–100 °C) and the water temperature. "Hey Siri, set the kettle to 80 degrees" sets the target; "turn on the kettle" starts heating.
 

@@ -65,6 +65,11 @@ STOP_GAP_S: Final = 0.5
 # press sees the new state. Not an error if it doesn't (e.g. the kettle ignored it).
 SETTLE_TIMEOUT_S: Final = 2.0
 
+# Highest one-time heat target done with keep warm (water_heater.py); 100 boils.
+# Above the app's 90 this is experimental: the firmware takes the value, but how
+# keep warm behaves that close to boiling is not verified on a kettle yet.
+KEEP_WARM_HEAT_MAX: Final = 99
+
 STATUS_IDLE: Final = 0
 STATUS_HEATING: Final = 1            # a boil
 STATUS_KEEP_WARM_CYCLE: Final = frozenset({2, 3, 4})  # boiling, keeping warm, cooling down

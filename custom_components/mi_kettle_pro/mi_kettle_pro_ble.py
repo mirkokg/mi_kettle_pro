@@ -63,6 +63,7 @@ from .remote_buttons import (
     STOP_TIMEOUT_S,
     ButtonError,
     plan_boil,
+    KEEP_WARM_HEAT_MAX,
     plan_heat,
     plan_keep_warm,
     supported_commands,
@@ -239,10 +240,67 @@ class MiKettleProDevice(KettleDevice):
             raise ValueError(f"unknown button: {button}")
         await self._run_plan(button, plan_boil if button == BUTTON_BOIL else plan_keep_warm)
 
-    async def start_heat(self):
-        """Start a boil for a one-time heat (water_heater.py stops it at the
-        target). Does nothing if a boil is already running."""
-        await self._run_plan("heat", plan_heat)
+    async def start_heat(self, target: int) -> tuple[int, int] | None:
+        """Start a one-time heat to ``target``; water_heater.py stops it there.
+
+        Below 100 this is keep warm with the active preset set to the target,
+        so the kettle eases off near the end instead of boiling on. (The app
+        stops presets at 90; the firmware takes any value.) Returns (preset,
+        original temperature) to give back to finish_heat, or None if no
+        preset was changed. 100 is a boil, which never stops a running boil.
+        """
+        if target > KEEP_WARM_HEAT_MAX or CMD_KEEP_WARM not in self.remote_commands:
+            await self._run_plan("heat", plan_heat)
+            return None
+        async with self._button_lock:
+            if not self.is_login:
+                raise ButtonError("The kettle is not connected")
+            if CMD_STOP not in self.remote_commands:
+                raise ButtonError("This needs the patched firmware 4.1.0_P004")
+            status = self.status
+            code = status.status_code if status else None
+            selecting = (
+                code == STATUS_IDLE
+                and self._keep_warm_sent is not None
+                and time.monotonic() - self._keep_warm_sent < SELECTION_WINDOW_S
+            )
+            plan_keep_warm(code, status.error_code if status else None, selecting)  # refuses on fault
+            if code != STATUS_IDLE or selecting:
+                # Something runs already: stop it so keep warm starts afresh
+                # at the new temperature.
+                await self._send_remote(CMD_STOP)
+                self._keep_warm_sent = None
+                if not await self._wait_status(lambda c: c == STATUS_IDLE, STOP_TIMEOUT_S):
+                    raise ButtonError("The kettle did not stop, so heating was not started")
+                await asyncio.sleep(STOP_GAP_S)
+            gear = self.status.gear
+            if gear is None or not 0 <= gear < PRESET_COUNT:
+                raise ButtonError("No active preset reported by the kettle yet")
+            raw = bytes(await self._client.read_gatt_char(UUID_READ_MODE_CONFIG))
+            if len(raw) != PRESET_CONFIG_LEN:
+                raise ButtonError("Could not read the presets")
+            original = raw[gear * 2]
+            restore = None
+            if original != target:
+                await self.set_preset(gear, temperature=target)
+                restore = (gear, original)
+            try:
+                await self._send_remote(CMD_KEEP_WARM)
+            except Exception:
+                if restore:
+                    await self.set_preset(gear, temperature=original)
+                raise
+            _LOGGER.debug("heat to %s: keep warm on preset %s (was %s)", target, gear, original)
+            return restore
+
+    async def finish_heat(self, restore: tuple[int, int] | None, stop: bool = True) -> bool:
+        """End a one-time heat: stop the kettle (if ``stop``), then put the
+        preset temperature back. True if the kettle is idle (or not stopped)."""
+        stopped = await self.stop_heat() if stop else True
+        if restore is not None:
+            gear, temperature = restore
+            await self.set_preset(gear, temperature=temperature)
+        return stopped
 
     async def stop_heat(self) -> bool:
         """Stop heating or keeping warm. A stop that lands in the same firmware

@@ -2,6 +2,15 @@
 
 Notable changes to this integration. Full notes for each version are on the [releases page](https://github.com/mirkokg/mi_kettle_pro/releases).
 
+## [0.12.1-beta.1] - 2026-12-21
+
+Pre-release for testing.
+
+### Changed
+- **Heat to temperature** (v12, patched firmware): below 100 °C it now heats with keep warm, with the active preset set to the target for the run and put back afterwards, so the kettle eases off near the target instead of overshooting after a full-power boil. 91–99 °C is experimental (above the app's preset range). 100 °C is a normal boil.
+- **Heat to temperature**: a run that hasn't reached its target after 15 minutes is stopped.
+- **Heat to temperature**: when the water is already hotter than the target, it now stays on until the water has cooled to the target, then turns off.
+
 ## [0.12.0] - 2026-12-21
 
 ### Added
