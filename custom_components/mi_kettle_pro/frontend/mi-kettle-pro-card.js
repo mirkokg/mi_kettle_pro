@@ -98,6 +98,7 @@ const LEVELS = {
 // animation boxes reach 88 px past the bottom of the screen: their bubbles start behind the white
 // card. A published v12 screenshot (49 °C) shows the water line at the card's top edge.
 const PHONE_ASPECT = 812 / 375, PHONE_NAV = 88, PHONE_STATUSBAR = 44;
+const COMPACT_ASPECT = 740 / 375;
 // v12 MainPageWave 10235: 20 px of water when warm, 35 when cold; between them it steps 0.5 px and one
 // of these colours every 200 ms. The layers move 10 px (cold) or 20 px (warm) every 80 ms.
 const PRO12_WAVE_COLORS = ["#AEE7FF", "#BBE9F2", "#C5E9E3", "#D6EED8", "#E3F1CB", "#F1F3BD", "#FFF6B0"];
@@ -540,8 +541,18 @@ class MiKettleProLayout extends HTMLElement {
       band = Math.round(50 * u);                                  // 11009: 2 x 50u + (H - 413u + 34) tall,
       bandTop = nav + H - 2 * band - (H - 413 * u + 34);          // at the bottom of a box from y = 88
     }
+    // Compact (default): the status area is as tall as on a 375 x 740 screen, a bit shorter than the phone. Everything
+    // below it keeps its place relative to the white card, so the water still meets the card's top edge.
+    // `full_height: true` keeps the 375 x 812 screen.
+    let pbx = pb;
+    if (!this._config.full_height) {
+      const target = Math.max(185, W * COMPACT_ASPECT - nav - ctrl);
+      const cut = Math.max(0, S - target);
+      S -= cut; sheetTop -= cut; bubBottom -= cut; bubH -= cut; bandTop -= cut; boilTop -= cut;
+      pbx = Math.max(0, (S - 165) / 3);
+    }
     const set = (k, v) => card.style.setProperty(k, `${v.toFixed(2)}px`);
-    set("--u", u); set("--s-h", S); set("--s-pb", pb);
+    set("--u", u); set("--s-h", S); set("--s-pb", pbx);
     set("--hero-h", sheetTop + 30);                     // .mkp-lower overlaps the hero by 30px
     set("--bub-h", bubH); set("--bub-top", bubBottom - bubH);
     set("--w-top", bandTop - sheetTop); set("--w-band", band);
@@ -1790,7 +1801,7 @@ class MiKettleProCard extends HTMLElement {
     if (!layout) layout = wifi ? "wifi" : family === "legacy" ? (num === 6 || num === 7 ? "viomi" : "classic") : "pro";
     const name = c.name || (device && (device.name_by_user || device.name)) ||
       (family === "legacy" ? "Mi Kettle" : wifi ? "Smart Kettle" : "Mi Smart Kettle Pro");
-    return { ...ids, layout, family, model, name, prefix: c.prefix };
+    return { ...ids, layout, family, model, name, prefix: c.prefix, full_height: !!c.full_height };
   }
 
   set hass(hass) {

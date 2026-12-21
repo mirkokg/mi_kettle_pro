@@ -140,6 +140,7 @@ entity: sensor.kitchen_kettle_status
 | `device_id` | no | | The kettle's device ID, instead of `entity` |
 | `layout` | no | from the model | Force a layout: `pro`, `classic` (v1–v5) or `viomi` (v6/v7) |
 | `name` | no | device name | Title shown on the card |
+| `full_height` | no | `false` | Pro layouts (v9–v16): keep the full height of the phone screen above the settings. By default the card is a bit shorter there |
 | `prefix` | no | | Older option: common part of the entity IDs, used to pick the kettle |
 
 **Card problems**

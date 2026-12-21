@@ -2,6 +2,13 @@
 
 Notable changes to this integration. Full notes for each version are on the [releases page](https://github.com/mirkokg/mi_kettle_pro/releases).
 
+## [0.11.2] - 2026-12-21
+
+Dashboard card only.
+
+### Changed
+- Mi Smart Kettle Pro (v9–v16): less empty space above the settings. The card now uses a slightly shorter screen there; the water, bubbles and boiling surface keep their place at the top edge of the settings card. Set `full_height: true` for the full phone height of 0.11.1.
+
 ## [0.11.1] - 2026-12-21
 
 Dashboard card only.
