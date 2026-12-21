@@ -73,6 +73,15 @@ function wavePath(width, height, toSurfaceBottom, bezierPointY, waveNum) {
 const WAVE_W = 1200, WAVE_H = 51, WAVE_SURF = 35, WAVE_TILE = 600;
 const D1 = wavePath(WAVE_W, WAVE_H, WAVE_SURF, 5, 1);
 const D2 = wavePath(WAVE_W, WAVE_H, WAVE_SURF, 20, 1);
+// One wavelength of a wave as a repeating background tile. The plugin moves a 3-screen-wide
+// SVG; moving a wide layer blinks in Safari (WebKit leaves the newly shown tiles unpainted
+// for a few frames when the loop jumps back), so the card scrolls a background instead.
+const waveTile = (bezierY, color, h = WAVE_H, surf = WAVE_SURF) => {
+  const y = h - surf, w = WAVE_TILE;   // h, surf, bezierY in px of the band (the plugin doesn't scale them)
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">` +
+    `<path fill="${color}" d="M0 ${h}L0 ${y}Q${w / 4} ${bezierY} ${w / 2} ${y}T${w} ${y}L${w} ${h}Z"/></svg>`;
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+};
 
 // level -> visual params (bubdur = style-1 dot cycle, 10238.js bubbleStyle1Duration)
 const LEVELS = {
@@ -82,9 +91,47 @@ const LEVELS = {
   hot:  { base: "#D2290C", glow: "#FFC382", col: "#FFF6B0", bubdur: 2 },
 };
 // fixed pseudo-random bubble positions: [left %, size factor]
-const PRO_DOTS = [8, 27, 44, 61, 77, 92];
-const PRO_BUB50 = [4, 58, 22, 80, 40, 12, 67, 31, 88, 50, 18, 73, 36, 62, 94];
-const PRO_BUB100 = [6, 52, 28, 74, 15, 63, 40, 86];
+// The plugin lays its screen out for the phone: sizes in units of width/360 ("u"), a 367u control
+// area (+12 on notched iPhones), a 44+44 nav bar. The card copies that screen at the card's width,
+// with an iPhone's proportions (375 x 812), so every layer sits where the plugin puts it.
+// The page itself starts below the nav bar (react-navigation pads it), so the plugin's screen-sized
+// animation boxes reach 88 px past the bottom of the screen: their bubbles start behind the white
+// card. A published v12 screenshot (49 °C) shows the water line at the card's top edge.
+const PHONE_ASPECT = 812 / 375, PHONE_NAV = 88, PHONE_STATUSBAR = 44;
+// v12 MainPageWave 10235: 20 px of water when warm, 35 when cold; between them it steps 0.5 px and one
+// of these colours every 200 ms. The layers move 10 px (cold) or 20 px (warm) every 80 ms.
+const PRO12_WAVE_COLORS = ["#AEE7FF", "#BBE9F2", "#C5E9E3", "#D6EED8", "#E3F1CB", "#F1F3BD", "#FFF6B0"];
+// React Native's default Animated.timing easing, Easing.inOut(Easing.ease) with ease = bezier(.42, 0, 1, 1).
+const rnEase = (() => {
+  const bez = (x1, y1, x2, y2) => (x) => {          // solve the cubic for t at x, return y
+    let lo = 0, hi = 1, t = x;
+    for (let i = 0; i < 30; i++) {
+      const cx = 3 * x1 * t * (1 - t) ** 2 + 3 * x2 * t * t * (1 - t) + t ** 3;
+      if (cx < x) lo = t; else hi = t;
+      t = (lo + hi) / 2;
+    }
+    return 3 * y1 * t * (1 - t) ** 2 + 3 * y2 * t * t * (1 - t) + t ** 3;
+  };
+  const ease = bez(0.42, 0, 1, 1);
+  return (t) => (t < 0.5 ? ease(2 * t) / 2 : 1 - ease(2 * (1 - t)) / 2);
+})();
+const PRO_BG_EASE = `linear(${Array.from({ length: 41 }, (_, i) => +rnEase(i / 40).toFixed(4)).join(", ")})`;
+// BackgroundView 10232: the glow's opacity is |1 - 2v| of the same eased value v (1 -> 0 -> 1).
+const PRO_GLOW_DIP = Array.from({ length: 41 }, (_, i) => `${(i * 2.5).toFixed(1)}% { opacity: ${Math.abs(1 - 2 * rnEase(i / 40)).toFixed(4)}; }`).join(" ");
+// Bubble rise: the plugin's easing t^1.7, as linear() points (falls back to a close cubic-bezier).
+const PRO_RISE_EASE = `linear(${Array.from({ length: 21 }, (_, i) => (i / 20) ** 1.7).map((v) => +v.toFixed(4)).join(", ")})`;
+// Boiling surface, fitted to the plugin's BubbleStyle3 animation (360 x 440, 41 frames, 1.23 s):
+// a body from y = 80 plus five circles bobbing as cy = mid - amp * cos(2pi (t - top)), which
+// reproduces every frame's edge to within 0.6 px. [cx, r, mid cy, amp, phase of the highest point]
+const PRO_BOIL_BODY = 80.2;
+const PRO_BOIL_BUMPS = [
+  [31.6, 49.3, 101.9, 16.1, 0.987], [99.3, 42.2, 64.3, 11.5, 0.902], [187.3, 57.4, 81.9, 21.1, 0.647],
+  [276.2, 42.2, 68.3, 18.4, 0.817], [335.2, 32.8, 84.0, 9.6, 0.732],
+];
+const proBumpKeyframes = ([, , , amp, top], i) => `@keyframes mkp-bump${i} { ${Array.from({ length: 25 }, (_, k) => {
+  const t = k / 24;
+  return `${(t * 100).toFixed(2)}% { transform: translateY(${(-amp * Math.cos(2 * Math.PI * (t - top))).toFixed(2)}px); }`;
+}).join(" ")} }`;
 
 class MiKettleProLayout extends HTMLElement {
   setConfig(config) {
@@ -123,14 +170,19 @@ class MiKettleProLayout extends HTMLElement {
 
   _build() {
     this._built = true;
-    const wave = (d) => `<div class="wv"><svg viewBox="0 0 ${WAVE_W} ${WAVE_H}" preserveAspectRatio="none"><path d="${d}"/></svg><svg viewBox="0 0 ${WAVE_W} ${WAVE_H}" preserveAspectRatio="none"><path d="${d}"/></svg></div>`;
     this.innerHTML = `
       <style>
         ha-card.mkp { position: relative; overflow: hidden; border-radius: 16px; padding: 0;
           --sheet:#fff; --fg:#333333; --fg2:#666666; --bar:rgba(0,0,0,0.3); --track:rgba(223,226,227,0.4);
           --mkp-glow:#21334A; --mkp-base:#21334A;
-          transition: --mkp-glow 2s ease, --mkp-base 2s ease, --bubcolor 2s ease;
-          background: linear-gradient(180deg, var(--mkp-base) 0%, var(--mkp-glow) 100%); }
+          /* BackgroundView 10232: the base colour blends over 2 s; a glow (glow colour, transparent at the
+             top to solid at the bottom) fades out and back in meanwhile, switching colour at 1 s */
+          background-color: var(--mkp-base); transition: background-color 2s ease-in-out;
+          transition-timing-function: ease-in-out; transition-timing-function: ${PRO_BG_EASE}; }
+        ha-card.mkp::before { content: ""; position: absolute; inset: 0; pointer-events: none;
+          background: linear-gradient(180deg, transparent, var(--mkp-glow)); }
+        ha-card.mkp.bgswap::before { animation: mkp-glowdip 2s linear; }
+        @keyframes mkp-glowdip { ${PRO_GLOW_DIP} }
         /* v12: SDK dark palette (22432.js: #333->#ccc, #666->#999); spec: ControlView 10853 dark colours */
         ha-card.mkp.dark { --sheet:#000; --fg:#cccccc; --fg2:#999999; --bar:#666666; }
         ha-card.mkp.spec.dark { --fg:#7b8489; --fg2:#666666; }
@@ -141,20 +193,34 @@ class MiKettleProLayout extends HTMLElement {
         @property --mkp-base { syntax: "<color>"; inherits: true; initial-value: #21334A; }
         @property --bubcolor { syntax: "<color>"; inherits: true; initial-value: #AEE7FF; }
 
-        .mkp-hero { position: relative; padding: 24px 20px 60px; text-align: center; color: #fff; }
-        .mkp-fg { position: relative; z-index: 3; }
+        .mkp-hero { position: relative; height: var(--hero-h, 470px); box-sizing: border-box; padding: 0 20px;
+          text-align: center; color: #fff; }
+        .mkp-fg { position: relative; z-index: 3; display: flex; flex-direction: column; height: calc(${PHONE_NAV}px + var(--s-h, 300px)); }
+        /* status view (10223): flex: 1, centred, paddingBottom (height - 165) / 3 */
+        .mkp-fg .mkp-live, .mkp-fg .mkp-conn { flex: 1; min-height: 0; flex-direction: column; align-items: center;
+          justify-content: center; padding-bottom: var(--s-pb, 40px); }
+        .mkp-fg .mkp-live { display: flex; }
 
-        /* bubbles rise from 60px above the control card (10241/10307/10310: bottom = card top + 60) */
-        .mkp-bubbles { position: absolute; left: 0; right: 0; top: 0; bottom: 90px; z-index: 1; pointer-events: none; }
+        /* bubbles (v12 10241/10307/10310, v13-v16 10931/10997/11000): one screen-wide area placed by _layout;
+           they rise from its bottom, which is behind the white card */
+        .mkp-bubbles { position: absolute; left: 0; right: 0; top: var(--bub-top, 0px); height: var(--bub-h, 400px); z-index: 1; pointer-events: none; }
         .mkp-bubbles .set { position: absolute; inset: 0; display: none; }
         .mkp[data-lvl="cold"] .s1, .mkp[data-lvl="warm"] .s1, .mkp[data-lvl="hot"] .s1,
         .mkp[data-lvl="warm"] .s2, .mkp[data-lvl="hot"] .s3 { display: block; }
-        .mkp-bubbles .fall { position: absolute; top: 100%; animation: var(--fall) var(--dur) cubic-bezier(.45,0,.85,.65) var(--delay) infinite; }
+        .mkp-bubbles .fall { position: absolute; top: 100%; animation: var(--fall) var(--dur) cubic-bezier(.45,0,.85,.65) var(--delay) infinite;
+          animation-timing-function: cubic-bezier(.45,0,.85,.65); animation-timing-function: ${PRO_RISE_EASE}; }
+        .mkp-bubbles .sw { animation: var(--swing) var(--sdur) var(--sease, ease) var(--sdur) infinite alternate; }
+        @keyframes mkp-sw1 { 0% { transform: translateX(0); } 30% { transform: translateX(-1.2px); } 60% { transform: translateX(1.2px); }
+          80% { transform: translateX(-1.2px); } 100% { transform: translateX(1.2px); } }
+        @keyframes mkp-sw2 { 0%, 60% { transform: translateX(0); } 70% { transform: translateX(5px); } 80% { transform: translateX(-5px); }
+          90% { transform: translateX(5px); } 100% { transform: translateX(0); } }
+        @keyframes mkp-sw3a { from { transform: translateX(0); } to { transform: translateX(-10px); } }
+        @keyframes mkp-sw3b { from { transform: translateX(10px); } to { transform: translateX(0); } }
         .mkp-bubbles .b { border-radius: 50%; background: var(--bubcolor); opacity: 0; transform: scale(.01);
           animation: var(--pop) var(--dur) linear var(--delay) infinite; }
-        .mkp-bubbles .s1 .b { width: 6px; height: 6px; margin-left: -3px; }
-        .mkp-bubbles .s2 .b { width: 50px; height: 50px; margin-left: -25px; }
-        .mkp-bubbles .s3 .b { width: 100px; height: 100px; margin-left: -50px; }
+        .mkp-bubbles .s1 .b { width: 6px; height: 6px; }
+        .mkp-bubbles .s2 .b { width: 50px; height: 50px; }
+        .mkp-bubbles .s3 .b { width: 100px; height: 100px; }
         @keyframes mkp-fall-half { from { top: 100%; } to { top: 50%; } }
         @keyframes mkp-fall-top { from { top: 100%; } to { top: 0%; } }
         @keyframes mkp-fall-third { from { top: 100%; } to { top: 33.3%; } }
@@ -174,43 +240,71 @@ class MiKettleProLayout extends HTMLElement {
         .mkp-lower { position: relative; margin-top: -30px; padding: 0 10px 10px; }
         .mkp-water, .mkp-boil { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; pointer-events: none;
           overflow: hidden; display: none; }
-        .mkp[data-lvl="cold"] .mkp-water, .mkp[data-lvl="warm"] .mkp-water { display: block; }
-        .mkp[data-lvl="hot"] .mkp-boil { display: block; }
-        /* wave surface (35 of the 51px band) ~75px above the card; water body continues behind it */
-        .mkp-water { top: -91px; }
+        .mkp.spec[data-lvl="cold"] .mkp-water, .mkp.spec[data-lvl="warm"] .mkp-water { display: block; }
+        .mkp[data-lvl="hot"] .mkp-boil { display: flex; }
+        /* water: --w-top / --w-band come from _layout (the band's top relative to the white card) and the
+           water body continues behind the card */
+        .mkp-water { top: var(--w-top, -40px); }
         .mkp-water .layer { position: absolute; inset: 0; display: flex; flex-direction: column; opacity: .3; }
-        .mkp-water .band { position: relative; height: ${WAVE_H}px; flex: none; overflow: hidden; }
+        .mkp-water .band { position: relative; height: var(--w-band, 51px); flex: none;
+          background-repeat: repeat-x; background-size: 150% 100%; }
+        .mkp-water .l1 .band { background-image: var(--wimg1); }
+        .mkp-water .l2 .band { background-image: var(--wimg2); }
+        /* v13-v16 (WaveAnimationStyle 11009/11018): slides in (fadeInUpBig), fades in over 0.3 s, then layer 1
+           runs from left = -1.5W + 10 (warm: + 20) to 0 in 2 s and jumps back; layer 2 stays */
+        .mkp.spec .mkp-water { animation: mkp-in-big 1s ease both; }
+        .mkp.spec .mkp-water .band, .mkp.spec .mkp-water .body { animation: mkp-fade .3s linear both; }
+        .mkp.spec .mkp-water .l1 .band { animation: mkp-fade .3s linear both, mkp-wave 2s linear .3s infinite; }
+        .mkp.spec[data-lvl="warm"] .mkp-water .l1 .band { animation-name: mkp-fade, mkp-wave20; }
+        .mkp.spec .mkp-water .l2 .band { background-position: -10px 0; }
+        @keyframes mkp-wave20 { from { background-position: 20px 0; } to { background-position: -300% 0; } }
+        /* v12 (MainPageWave 10235): shown and hidden with a 1 s fade, never slides; both layers step every
+           80 ms, layer 1 to the right and layer 2 to the left, one wavelength per --wdur */
+        .mkp:not(.spec) .mkp-water { display: block; opacity: 1; transition: opacity 1s ease-in-out; }
+        .mkp:not(.spec) .mkp-water.hide { opacity: 0; }
+        .mkp:not(.spec) .mkp-water .l1 .band { animation: mkp-wave12r var(--wdur, 10s) steps(var(--wsteps, 60)) infinite; }
+        .mkp:not(.spec) .mkp-water .l2 .band { animation: mkp-wave12l var(--wdur, 10s) steps(var(--wsteps, 60)) infinite; }
+        @keyframes mkp-wave12r { from { background-position: 0% 0; } to { background-position: -300% 0; } }
+        @keyframes mkp-wave12l { from { background-position: -300% 0; } to { background-position: 0% 0; } }
+        /* react-native-animatable fadeInUpBig (1 s) and the 0.3 s fade the waves start with */
+        @keyframes mkp-in-big { from { opacity: 0; transform: translateY(2000px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes mkp-fade { from { opacity: 0; } to { opacity: 1; } }
         .mkp-water .body { flex: 1; background: var(--wcol); margin-top: -1px; }
-        .mkp-water .wv { position: absolute; left: 0; top: 0; width: ${2 * WAVE_W}px; height: ${WAVE_H}px; display: flex; }
-        .mkp-water .wv svg { width: ${WAVE_W}px; height: ${WAVE_H}px; flex: none; }
-        .mkp-water path { fill: var(--wcol); }
-        .mkp-water .l1 .wv { animation: mkp-wave 2s linear infinite; }
-        @keyframes mkp-wave { from { transform: translateX(-${WAVE_TILE}px); } to { transform: translateX(0); } }
-        .mkp-boil { top: -100px; opacity: .3; }
-        .mkp-boil svg { display: block; width: 100%; height: 130px; }
-        .mkp-boil .body { position: absolute; left: 0; right: 0; top: 128px; bottom: 0; background: #FFF6B0; }
-        .mkp-boil circle { fill: #FFF6B0; transform-box: fill-box; transform-origin: center;
-          animation: mkp-boil 1.4s ease-in-out infinite alternate; }
-        @keyframes mkp-boil { from { transform: scale(.9); } to { transform: scale(1.06); } }
+        /* the plugin moves one wavelength (1.5 x the width) to the right every 2 s, linearly */
+        /* background-position % = share of (width - tile): with a 150% tile, -300% is one tile */
+        @keyframes mkp-wave { from { background-position: 10px 0; } to { background-position: -300% 0; } }
+        /* boiling surface (v12 10313: a 360u x 440u GIF at 0.3, bottom 53u above the bottom of its screen-sized
+           box, sliding in with fadeInUpBig): redrawn as five round bumps that rise and sink out of step over
+           1.23 s; --boil-top from _layout. v13-v16 (11003) put it 10 px below the white card's top on
+           phone-shaped screens, so there it is never seen. */
+        .mkp-boil { top: var(--boil-top, -20px); flex-direction: column; animation: mkp-in-big 1s ease both; }
+        .mkp.spec[data-lvl="hot"] .mkp-boil { display: none; }
+        .mkp-boil .in { flex: 1; display: flex; flex-direction: column; opacity: .3; }   /* the image's own 0.3 */
+        .mkp-boil svg { display: block; width: 100%; height: auto; flex: none; fill: #FFF6B0; overflow: visible; }
+        .mkp-boil .body { flex: 1; margin-top: -1px; background: #FFF6B0; }
+        .mkp-boil circle { animation: 1.23s linear infinite; }
+        ${PRO_BOIL_BUMPS.map(proBumpKeyframes).join("\n        ")}
         .mkp-under { position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: .48; display: none; }
         .mkp-under.uw { background: linear-gradient(180deg, rgba(255,255,255,0), #E0E0E0); }
         .mkp-under.u12 { background: linear-gradient(180deg, rgba(255,255,255,0), #5D6F7F); }
         .mkp[data-lvl="cold"] .uw, .mkp[data-lvl="warm"] .uw, .mkp:not(.spec) .u12 { display: block; }
 
-        .mkp-title { font-family: ${PRO_COND_FONT}; font-size: 18px; font-weight: 700; line-height: 24px; margin-bottom: 18px; }
+        .mkp-title { font-family: ${PRO_COND_FONT}; font-size: 18px; font-weight: 700; flex: none;
+          height: ${PHONE_NAV}px; box-sizing: border-box; padding-top: 44px; line-height: 44px;
+          white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .mkp-caption { font-size: 13px; }
         .mkp-temp { position: relative; display: inline-block; margin: 7px 0; line-height: 1; }
         .mkp-temp .big { font-family: ${PRO_NUM_FONT}; font-weight: 400; font-size: 80px; }
         .mkp.spec .mkp-temp .big { font-size: 88px; }
         .mkp-temp .unit { position: absolute; top: 14px; right: -21px; font-size: 20px; line-height: 1; }
         .mkp-status { font-size: 13px; min-height: 17px; }
-        .mkp-conn { display: none; flex-direction: column; align-items: center; padding: 4px 0 6px; }
+        .mkp-conn { display: none; }
         .mkp-conn .t { color: rgba(255,255,255,0.8); font-size: 13px; margin-top: 11px; }
-        .mkp-hero.off .mkp-live { display: none; } .mkp-hero.off .mkp-conn { display: flex; }
+        .mkp-hero.off .mkp-fg .mkp-live { display: none; } .mkp-hero.off .mkp-fg .mkp-conn { display: flex; }
 
         /* error card (10214 / spec 10907): white, radius 10, triangle, title 15 #000, tip 12 #999 */
-        .mkp-err { display: none; align-items: center; margin: 4px -11px 0; padding: 10px 0; background: #fff;
-          border-radius: 10px; text-align: left; }
+        .mkp-err { display: none; align-items: center; align-self: stretch; min-width: 0; margin: 4px -11px 0; padding: 10px 0;
+          background: #fff; border-radius: 10px; text-align: left; }
         .mkp.spec .mkp-err { box-shadow: 0 2px 6px rgba(51,51,51,0.05); }
         .mkp-err.show { display: flex; }
         .mkp-err svg { flex: none; margin-left: 24px; }
@@ -277,14 +371,13 @@ class MiKettleProLayout extends HTMLElement {
         </div>
         <div class="mkp-lower">
           <div class="mkp-water">
-            <div class="layer l1" style="--wcol:var(--wave)"><div class="band">${wave(D1)}</div><div class="body"></div></div>
-            <div class="layer l2" style="--wcol:var(--wave)"><div class="band">${wave(D2)}</div><div class="body"></div></div>
+            <div class="layer l1" style="--wcol:var(--wave)"><div class="band"></div><div class="body"></div></div>
+            <div class="layer l2" style="--wcol:var(--wave)"><div class="band"></div><div class="body"></div></div>
           </div>
-          <div class="mkp-boil"><svg viewBox="0 0 360 130" preserveAspectRatio="xMidYMin slice">
-            <rect x="-20" y="56" width="400" height="80" fill="#FFF6B0"/>
-            <circle cx="28" cy="58" r="30"/><circle cx="100" cy="48" r="44" style="animation-delay:-.5s"/>
-            <circle cx="190" cy="58" r="50" style="animation-delay:-1s"/><circle cx="276" cy="50" r="40" style="animation-delay:-.3s"/>
-            <circle cx="346" cy="60" r="30" style="animation-delay:-.8s"/></svg><div class="body"></div></div>
+          <div class="mkp-boil"><div class="in"><svg viewBox="0 0 360 140">
+            <rect x="0" y="${PRO_BOIL_BODY}" width="360" height="${140 - PRO_BOIL_BODY}"/>
+            ${PRO_BOIL_BUMPS.map(([cx, r, mid], i) => `<circle cx="${cx}" cy="${mid}" r="${r}" style="animation-name:mkp-bump${i}"/>`).join("")}
+          </svg><div class="body"></div></div></div>
           <div class="mkp-under uw"></div><div class="mkp-under u12"></div>
           <div class="mkp-sheet">
             ${this._ent.boil || this._ent.keep_warm ? `<div class="mkp-actions">
@@ -305,25 +398,11 @@ class MiKettleProLayout extends HTMLElement {
         </div>
       </ha-card>`;
 
-    // Bubbles: [set, positions, fall keyframes, pop keyframes (even, odd), duration, delay step]
-    const sets = [
-      [".s1", PRO_DOTS, "mkp-fall-half", ["mkp-pop1a", "mkp-pop1b"], "var(--bubdur, 3s)", 0.5],
-      [".s2", PRO_BUB50, "mkp-fall-top", ["mkp-pop2", "mkp-pop2"], "2s", 2 / 15],
-      [".s3", PRO_BUB100, "mkp-fall-third", ["mkp-pop3a", "mkp-pop3b"], "2.5s", 2.5 / 8],
-    ];
-    for (const [sel, lefts, fall, pops, dur, step] of sets) {
-      const set = this.querySelector(`#mkp-bubbles ${sel}`);
-      lefts.forEach((left, i) => {
-        const f = document.createElement("div");
-        f.className = "fall";
-        f.style.left = `${left}%`;
-        f.style.setProperty("--fall", fall);
-        f.style.setProperty("--pop", pops[i % 2]);
-        f.style.setProperty("--dur", dur);
-        f.style.setProperty("--delay", `${(i * step).toFixed(3)}s`);
-        f.innerHTML = '<div class="b"></div>';
-        set.appendChild(f);
-      });
+    this._buildBubbles();
+    this._layout();
+    if (window.ResizeObserver) {
+      this._ro = new ResizeObserver(() => this._layout());
+      this._ro.observe(this.querySelector("ha-card.mkp"));
     }
 
     const gearsEl = this.querySelector("#mkp-gears");
@@ -434,6 +513,123 @@ class MiKettleProLayout extends HTMLElement {
     return STATUS_LABEL[raw] || "";
   }
 
+  // The plugin's screen at this card's width: see PHONE_ASPECT.
+  _layout() {
+    const card = this.querySelector("ha-card.mkp");
+    const W = card && card.clientWidth;
+    if (!W) return;
+    const u = W / 360, H = W * PHONE_ASPECT, nav = PHONE_NAV;
+    const ctrl = 367 * u + 12;                          // control area + iPhone bottom margin
+    const pb = Math.max(0, (H - nav - ctrl - 165) / 3); // status view paddingBottom (10223 / 10913)
+    let S, sheetTop, bubBottom, bubH, bandTop, band, boilTop = 0;
+    if (!this._spec) {
+      // v12 10079: status flex 1 above a 367u control view pinned to the bottom; white card 357u, centred,
+      // marginTop -10. MainPageWave fills the page: a 51u band on 367u of water, at the screen bottom.
+      S = H - nav - ctrl;
+      sheetTop = H - ctrl + 5 * u - 10;
+      bubBottom = nav + H - 427 * u; bubH = H - 367 * u;          // 10241: bottom 367u + 60u in a box from y = 88
+      band = 51 * u; bandTop = H - 367 * u - band;
+      boilTop = nav + H - 53 * u - 440 * u;                       // 10313: bottom 53u in a box from y = 88
+    } else {
+      // v13-v16 10085 when the screen is under 780u tall (an iPhone's shape): a 413u - status bar - 53 status
+      // area, then the white card (marginTop -10) in a scroll view.
+      S = 413 * u - PHONE_STATUSBAR - 53;
+      sheetTop = nav + S - 10;
+      const ch = H - PHONE_STATUSBAR - 367 * u;                   // 10931 CONTROLLERHEIGHT (navbarHeight 44)
+      bubBottom = nav + H - (ch + 60 * u); bubH = H - ch;
+      band = Math.round(50 * u);                                  // 11009: 2 x 50u + (H - 413u + 34) tall,
+      bandTop = nav + H - 2 * band - (H - 413 * u + 34);          // at the bottom of a box from y = 88
+    }
+    const set = (k, v) => card.style.setProperty(k, `${v.toFixed(2)}px`);
+    set("--u", u); set("--s-h", S); set("--s-pb", pb);
+    set("--hero-h", sheetTop + 30);                     // .mkp-lower overlaps the hero by 30px
+    set("--bub-h", bubH); set("--bub-top", bubBottom - bubH);
+    set("--w-top", bandTop - sheetTop); set("--w-band", band);
+    set("--boil-top", boilTop - sheetTop);
+    this._band = band;
+    this._W = W;
+    if (!this._spec) {
+      // one wavelength (1.5 W) per run, in 80 ms steps of 10 or 20 px
+      const step = this._lvl === "warm" ? 20 : 10, n = Math.max(1, Math.round(1.5 * W / step));
+      card.style.setProperty("--wsteps", n);
+      card.style.setProperty("--wdur", `${(n * 0.08).toFixed(2)}s`);
+    }
+    this._waveKey = null; this._paintWave();
+    if (Math.abs((this._bubW || 0) - W) > 20) this._buildBubbles();   // spread them over the real width
+  }
+
+  // Wave tiles for the current water height and colour.
+  _paintWave() {
+    const card = this.querySelector("ha-card.mkp");
+    if (!card || !this._band) return;
+    const col = this._spec ? LEVELS[this._lvl === "warm" ? "warm" : "cold"].col : PRO12_WAVE_COLORS[this._wIdx || 0];
+    const surf = this._spec ? WAVE_SURF : (this._wh || 35);
+    const key = `${col}|${surf}|${this._band}`;
+    if (this._waveKey === key) return;
+    this._waveKey = key;
+    card.style.setProperty("--wimg1", waveTile(5, col, this._band, surf));
+    card.style.setProperty("--wimg2", waveTile(20, col, this._band, surf));
+    card.style.setProperty("--wave", col);
+  }
+
+  // v12 MainPageWave.updateStatus: cold <-> warm lowers or raises the water in 0.5 px steps every 200 ms
+  // (moving one colour per step), hot or offline fades it out, coming back from those sets it at once.
+  _wave12(lvl) {
+    const water = this.querySelector(".mkp-water");
+    const prev = this._w12lvl;
+    this._w12lvl = lvl;
+    if (prev === lvl) return;
+    clearTimeout(this._wTimer);
+    const show = (wh, idx) => { this._wh = wh; this._wIdx = idx; this._paintWave(); water.classList.remove("hide"); };
+    if (lvl === "off" || lvl === "hot") { water.classList.add("hide"); return; }
+    if ((prev === "cold" || prev === "warm") && prev !== lvl) {
+      const down = lvl === "warm";
+      const tick = () => {
+        const wh = this._wh + (down ? -0.5 : 0.5);
+        if (wh < 20 || wh > 35) return;
+        this._wh = wh;
+        this._wIdx = Math.min(6, Math.max(0, (this._wIdx || 0) + (down ? 1 : -1)));
+        this._paintWave();
+        this._wTimer = setTimeout(tick, 200);
+      };
+      tick();
+      return;
+    }
+    show(lvl === "warm" ? 20 : 35, lvl === "warm" ? 6 : 0);
+  }
+
+  // Bubbles like the plugin: new random places each time a set appears.
+  _buildBubbles() {
+    const W = this._W || 380;
+    this._bubW = this._W;
+    const rnd = (m) => Math.random() * m;
+    const third = Array.from({ length: 8 }, (_, i) => i * (W / 8) + rnd(10)).sort(() => Math.random() - 0.5);
+    // [set, count, left(i), fall, pops (even, odd), duration, delay step, swings (even, odd), swing easing]
+    const sets = [
+      [".s1", 6, () => rnd(W - 6), "mkp-fall-half", ["mkp-pop1a", "mkp-pop1b"], "var(--bubdur, 3s)", 0.5, ["mkp-sw1", "mkp-sw1"], "ease-in"],
+      [".s2", 15, () => rnd(W - 50), "mkp-fall-top", ["mkp-pop2", "mkp-pop2"], "2s", 2 / 15, ["mkp-sw2", "mkp-sw2"], "ease"],
+      [".s3", 8, (i) => third[i], "mkp-fall-third", ["mkp-pop3a", "mkp-pop3b"], "2.5s", 2.5 / 8, ["mkp-sw3a", "mkp-sw3b"], "ease-in"],
+    ];
+    for (const [sel, n, left, fall, pops, dur, step, swings, sease] of sets) {
+      const set = this.querySelector(`#mkp-bubbles ${sel}`);
+      set.textContent = "";
+      for (let i = 0; i < n; i++) {
+        const f = document.createElement("div");
+        f.className = "fall";
+        f.style.left = `${left(i).toFixed(1)}px`;
+        f.style.setProperty("--fall", fall);
+        f.style.setProperty("--pop", pops[i % 2]);
+        f.style.setProperty("--dur", dur);
+        f.style.setProperty("--delay", `${(i * step).toFixed(3)}s`);
+        f.style.setProperty("--swing", swings[i % 2]);
+        f.style.setProperty("--sdur", dur);
+        f.style.setProperty("--sease", sease);
+        f.innerHTML = '<div class="sw"><div class="b"></div></div>';
+        set.appendChild(f);
+      }
+    }
+  }
+
   _update() {
     if (!this._built || !this._hass) return;
     const card = this.querySelector("ha-card.mkp");
@@ -459,12 +655,36 @@ class MiKettleProLayout extends HTMLElement {
     if (this._spec && dark) { base = bg === "off" ? LEVELS.off.base : "#000"; glow = "#000"; }
     // gradient props live on the CARD so the full-card background (visible around the
     // inset control card) cross-fades; typed @property values interpolate.
-    card.style.setProperty("--mkp-glow", glow);
-    card.style.setProperty("--mkp-base", base);
+    if (this._bgKey !== base + glow) {
+      const first = this._bgKey === undefined;
+      this._bgKey = base + glow;
+      card.style.setProperty("--mkp-base", base);
+      clearTimeout(this._glowTimer);
+      if (first) {
+        card.style.setProperty("--mkp-glow", glow);
+      } else {
+        card.classList.remove("bgswap"); void card.offsetWidth; card.classList.add("bgswap");
+        this._glowTimer = setTimeout(() => card.style.setProperty("--mkp-glow", glow), 1000);
+      }
+    }
     card.style.setProperty("--bubcolor", LEVELS[lvl].col);
-    card.style.setProperty("--wave", LEVELS[lvl].col);
     card.style.setProperty("--bubdur", `${LEVELS[lvl].bubdur || 3}s`);
+    if (this._lvl !== lvl) {
+      const first = this._lvl === undefined;
+      this._lvl = lvl;
+      if (!first) {
+        this._buildBubbles();
+        // v13-v16 swap their wave and boil components (they slide in again); v12 only re-mounts the boil
+        for (const el of this.querySelectorAll(this._spec ? ".mkp-water, .mkp-boil" : ".mkp-boil")) {
+          el.style.animation = "none"; void el.offsetWidth; el.style.animation = "";
+        }
+      }
+      this._layout();                                   // v12 wave speed follows the level
+    }
     card.dataset.lvl = lvl;
+    if (!this._spec) this._wave12(lvl);
+    this._paintWave();
+
 
     hero.classList.toggle("off", off);
     this.querySelector("#mkp-big").textContent = fault || t === null ? "--" : Math.round(t);
@@ -610,9 +830,11 @@ class MiKettleClassicLayout extends _KettleLayoutBase {
         /* Header: 990/1080 of the width tall in the plugin (title bar included), content centred below the title. */
         .mkc-head { position: relative; height: min(91.7cqw, 380px); min-height: 250px; color: #fff; text-align: center; overflow: hidden;
           display: flex; flex-direction: column; background: var(--mkc-bg, rgb(145,145,145)); transition: background-color 2s ease; }
-        .mkc-head::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+        /* TopView 10217: the white glow image (3.png) is drawn over the bubbles, under the status */
+        .mkc-head::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 1;
           background: radial-gradient(ellipse 110% 100% at 50% 100%, rgba(255,255,255,.52), rgba(255,255,255,.02)); }
-        .mkc-name { position: relative; z-index: 2; height: 44px; line-height: 44px; font-size: 15px; font-weight: 400; color: rgba(0,0,0,.8);
+        /* TitleBarBlack without a type: whiteTitleText #ffffffcc (checked in com.viomi.ymKettle 1.0.47 and app screenshots) */
+        .mkc-name { position: relative; z-index: 2; height: 44px; line-height: 44px; font-size: 15px; font-weight: 400; color: rgba(255,255,255,.8);
           white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 16px; }
         .mkc-main { position: relative; z-index: 2; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding-bottom: 18px; }
         .mkc-temp { position: relative; font-size: min(22.4cqw, 90px); font-weight: 500; line-height: 1; letter-spacing: -2px; font-variant-numeric: tabular-nums; }
@@ -1085,10 +1307,11 @@ const WIFI_ACCENT = "#32BAC0";
 const WIFI_LEVELS = {
   off: ["#647791", "#88ACCC"], low: ["#32BAC0", "#DEFEFF"], medium: ["#FF7D00", "#FFC564"], high: ["#D2290C", "#FFC382"],
 };
-// Wave and "water" fill (WaveAnimationStyle), light and dark; high is a GIF in the app.
+// Wave and "water" fill (WaveAnimationStyle), light and dark. At the high level the app shows the
+// boiling GIF instead (WaveAnimationGit 11441, the same bubblestyle3.gif as v12, #FFF6B0 at 0.3).
 const WIFI_WATER = {
   off: ["255,255,255", "136,172,204"], low: ["255,255,255", "0,231,247"],
-  medium: ["255,246,176", "255,246,161"], high: ["255,255,255", "255,255,255"],
+  medium: ["255,246,176", "255,246,161"], high: ["255,246,176", "255,246,176"],
 };
 const WIFI_BUBBLE = { low: "#FFFFFF", medium: "#FFF6B0", high: "#FFDB82" };
 const WIFI_STATUS = { idle: "Standby…", heating: "", boiling: "Boiling…", cooling_down: "Cooling down…", keeping_warm: "" };
@@ -1118,8 +1341,11 @@ const wsvg = (n) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" 
 const fillRange = (r) => r.style.setProperty("--p", `${((r.value - r.min) / (r.max - r.min)) * 100}%`);
 const hoursText = (h) => `${Number.isInteger(h) ? h : h.toFixed(1)} h`;
 const BOIL_STOP = 91;   // the 3 Pro's heating slider: 40..90, then "Boil" (99 °C)
-// One long swell per 1.5 card widths (the app's wavelength); the SVG is 3 widths wide.
-const WIFI_WAVE = (cls) => `<svg class="mkw-wave ${cls}" viewBox="0 0 600 47" preserveAspectRatio="none"><path d="M0 22 Q75 8 150 22 T300 22 T450 22 T600 22 V47 H0z"/></svg>`;
+// One long swell per 1.5 card widths (the app's wavelength), as a repeating background:
+// moving a wide strip instead blinks in Safari.
+const WIFI_WAVE = (cls) => `<div class="mkw-wave ${cls}"></div>`;
+const wifiWaveTile = (rgba) => `url("data:image/svg+xml,${encodeURIComponent(
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 47" preserveAspectRatio="none"><path fill="${rgba}" d="M0 22Q75 8 150 22T300 22V47H0z"/></svg>`)}")`;
 
 class MiKettleWifiLayout extends _KettleLayoutBase {
   _build() {
@@ -1158,10 +1384,21 @@ class MiKettleWifiLayout extends _KettleLayoutBase {
         .mkw-hero:not(.bubbling) .mkw-bubbles .b { animation: none; }
         @keyframes mkw-rise { 0% { transform: translateY(0) scale(.5); opacity: 0; } 20% { opacity: .7; }
           100% { transform: translateY(-220px) scale(1.1); opacity: 0; } }
-        .mkw-wave { position: absolute; left: 0; bottom: -1px; width: 300%; height: 47px; z-index: 1; pointer-events: none;
-          fill: rgba(var(--w-water), .2); animation: mkw-drift 3s linear infinite; }
-        .mkw-wave.w2 { fill: rgba(var(--w-water), .3); animation-duration: 5s; animation-direction: reverse; }
-        @keyframes mkw-drift { to { transform: translateX(-50%); } }
+        .mkw-wave { position: absolute; left: 0; right: 0; bottom: -1px; height: 47px; z-index: 1; pointer-events: none;
+          background: var(--w-wave1) repeat-x 0 0 / 150% 47px; animation: mkw-drift 3s linear infinite; }
+        .mkw-wave.w2 { background-image: var(--w-wave2); animation-duration: 5s; animation-direction: reverse; }
+        /* high level: the boiling surface, its top where the wave band starts (11441: full width, 440u tall,
+           0.3, sliding in with fadeInUpBig); redrawn like the Pro card's */
+        .mkw-boil { position: absolute; left: 0; right: 0; bottom: -1px; height: 48px; z-index: 1; pointer-events: none;
+          overflow: hidden; display: none; animation: mkp-in-big 1s ease both; }
+        .mkw-boil svg { display: block; width: 100%; height: auto; fill: #FFF6B0; opacity: .3; }
+        .mkw-boil circle { animation: 1.23s linear infinite; }
+        .mkw-hero.high .mkw-wave { display: none; }
+        .mkw-hero.high .mkw-boil { display: block; }
+        @keyframes mkp-in-big { from { opacity: 0; transform: translateY(2000px); } to { opacity: 1; transform: translateY(0); } }
+        ${PRO_BOIL_BUMPS.map(proBumpKeyframes).join("\n        ")}
+        /* with a 150% tile, -300% is one tile; layer 1 drifts left, layer 2 right, as in the app */
+        @keyframes mkw-drift { from { background-position: -300% 0; } to { background-position: 0% 0; } }
         .mkw-body { padding: 0 12px 12px; display: flex; flex-direction: column; gap: 12px;
           background: linear-gradient(180deg, rgba(var(--w-water), .3) 0%, rgba(var(--w-water), .3) 55%, rgba(224,224,224,.5) 100%); }
         ha-card.mkw.dark .mkw-body { background: rgba(var(--w-water), .08); }
@@ -1245,6 +1482,10 @@ class MiKettleWifiLayout extends _KettleLayoutBase {
         <div class="mkw-hero">
           <div class="mkw-bubbles"></div>
           ${WIFI_WAVE("w1")}${WIFI_WAVE("w2")}
+          <div class="mkw-boil"><svg viewBox="0 0 360 140">
+            <rect x="0" y="${PRO_BOIL_BODY}" width="360" height="${140 - PRO_BOIL_BODY}"/>
+            ${PRO_BOIL_BUMPS.map(([cx, r, mid], i) => `<circle cx="${cx}" cy="${mid}" r="${r}" style="animation-name:mkp-bump${i}"/>`).join("")}
+          </svg></div>
           <div class="mkw-fg">
             <div class="mkw-title">${this._config.name || (this._p3 ? "Kettle 3 Pro" : "Smart Kettle 2 Pro")}</div>
             <div class="mkw-sub"></div>
@@ -1352,7 +1593,13 @@ class MiKettleWifiLayout extends _KettleLayoutBase {
     const [base, glow] = WIFI_LEVELS[lvl];
     card.style.setProperty("--w-base", base);
     card.style.setProperty("--w-glow", glow);
-    card.style.setProperty("--w-water", WIFI_WATER[lvl][dark ? 1 : 0]);
+    const water = WIFI_WATER[lvl][dark ? 1 : 0];
+    card.style.setProperty("--w-water", water);
+    if (this._waterTile !== water) {
+      this._waterTile = water;
+      card.style.setProperty("--w-wave1", wifiWaveTile(`rgba(${water},.2)`));
+      card.style.setProperty("--w-wave2", wifiWaveTile(`rgba(${water},.3)`));
+    }
     card.style.setProperty("--w-bub", WIFI_BUBBLE[lvl] || "#fff");
 
     const status = this._st("status");
@@ -1362,6 +1609,11 @@ class MiKettleWifiLayout extends _KettleLayoutBase {
     const hero = this.$(".mkw-hero");
     // Bubbles while heating; while boiling only at the hot level (getBubbleStatus).
     hero.classList.toggle("bubbling", lvl !== "off" && (status === "heating" || (status === "boiling" && lvl === "high")));
+    if (this._heroLvl !== lvl && lvl === "high" && this._heroLvl !== undefined) {
+      const b = this.$(".mkw-boil"); b.style.animation = "none"; void b.offsetWidth; b.style.animation = "";
+    }
+    this._heroLvl = lvl;
+    hero.classList.toggle("high", lvl === "high");
     hero.classList.toggle("lift", lifted);
     const temp = this.$(".mkw-temp");
     temp.classList.toggle("lift", lifted);

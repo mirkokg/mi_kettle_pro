@@ -2,6 +2,20 @@
 
 Notable changes to this integration. Full notes for each version are on the [releases page](https://github.com/mirkokg/mi_kettle_pro/releases).
 
+## [0.11.1] - 2026-12-21
+
+Dashboard card only.
+
+### Fixed
+- The wave animation blinked in Safari every couple of seconds. The waves are now drawn so that WebKit has nothing to repaint when they loop.
+- The fault card on the Mi Smart Kettle Pro layouts ran past the edge of the card.
+
+### Changed
+- Mi Smart Kettle Pro (v9–v12) and Pro 2 (v13–v16): the card now has the proportions of a phone screen and places everything where the plugin of its model does. The water sits low, at the top edge of the settings card, with the bubbles rising from behind it (checked against a published screenshot of the app). On v9–v12 the water lowers and changes colour step by step between cold and warm, and gives way to the boiling surface when hot; v13–v16 use their own plugin's layout and waves. The boiling surface was redrawn from the app's animation frame by frame.
+- Pro layouts: the background changes colour the way the app does when the temperature level changes.
+- Wi-Fi kettles: above 80 °C the wave is replaced by the boiling surface, as in the app.
+- Mi Kettle (v1–v5): the device name is white, and the light glow is drawn over the bubbles, as in the app.
+
 ## [0.11.0] - 2026-12-21
 
 Support for the **Wi-Fi kettles** (beta): Mi Smart Kettle 2 Pro (`yunmi.kettle.v19`), Xiaomi Smart Kettle 2 Pro (`xiaomi.kettle.v20`, `v21`) and Mijia Kettle 3 Pro (`xiaomi.kettle.ym3pro`). Home Assistant talks to them on your network over miIO (UDP 54321) with the device token; no cloud. Tested against a simulated kettle, not yet on a real one: please [report](https://github.com/mirkokg/mi_kettle_pro/issues) what works. Bluetooth kettles are unchanged.
