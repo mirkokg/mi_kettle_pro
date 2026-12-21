@@ -4,8 +4,8 @@ Made for HomeKit: the HomeKit Bridge shows a water heater as a thermostat with
 Off / Heat, a target temperature and the water temperature, so "heat the kettle
 to 80 degrees" works from the Home app and Siri.
 
-Switched on, it ends as soon as the water reaches the target and goes back to
-Off by itself:
+Switched on - or given a new temperature, which also switches it on - it ends
+as soon as the water reaches the target and goes back to Off by itself:
 
 - Colder water, target below 100 degrees: keep warm, with the active preset
   set to the target for the run. The kettle then eases off near the target
@@ -202,6 +202,9 @@ class MiKettleProHeater(MiKettleProEntity, WaterHeaterEntity, RestoreEntity):
         self._target = int(round(target))
         self.async_write_ha_state()
         if self._mode is None:
+            # Setting a temperature starts the run: Siri's "heat the kettle to
+            # 50 degrees" only sets the target, and HomeKit keeps on/off apart.
+            await self.async_turn_on()
             return
         temp = self.current_temperature
         if self._mode == MODE_HEAT and (temp is None or temp < self._target):

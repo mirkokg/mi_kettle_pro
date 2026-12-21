@@ -2,6 +2,13 @@
 
 Notable changes to this integration. Full notes for each version are on the [releases page](https://github.com/mirkokg/mi_kettle_pro/releases).
 
+## [0.12.1-beta.2] - 2026-12-21
+
+Pre-release for testing.
+
+### Changed
+- **Heat to temperature**: setting a temperature now also starts heating, so "Hey Siri, heat the kettle to 50 degrees" works in one step (HomeKit only sets the target).
+
 ## [0.12.1-beta.1] - 2026-12-21
 
 Pre-release for testing.

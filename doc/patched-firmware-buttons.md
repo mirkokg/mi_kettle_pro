@@ -60,7 +60,7 @@ Your entity ids depend on the device name. Make sure there is enough water in th
 
 With firmware 4.1.0_P004 the kettle also gets a **Heat to temperature** entity (`water_heater`). It brings the water to a temperature you choose, 40–100 °C, once, and then turns itself off:
 
-- Set the temperature and switch it on (operation mode **Electric**, or `water_heater.turn_on`). It ends as soon as the water reaches the target and goes back to **Off** by itself.
+- **Setting a temperature starts it** (so does switching it on: operation mode **Electric**, or `water_heater.turn_on`). It ends as soon as the water reaches the target and goes back to **Off** by itself. There is no way to set a target without heating.
 - **Below 100 °C** it uses keep warm, with the active preset set to your target for the run. The kettle then eases off near the target itself instead of heating at full power, so it overshoots less than a stopped boil. Home Assistant stops it once the target is reached and puts your preset temperature back.
 - **91–99 °C is experimental.** The Mi Home app stops presets at 90 °C; the firmware accepts higher values, but keep warm that close to boiling is not verified yet.
 - **100 °C** is a normal boil that the kettle ends itself.
@@ -69,7 +69,7 @@ With firmware 4.1.0_P004 the kettle also gets a **Heat to temperature** entity (
 - Lifting the kettle, pressing its button or a fault ends it (Off) and puts the preset back. Switching it off stops the kettle.
 - If Home Assistant restarts during a keep-warm run, the preset is put back (and the run stopped) the next time the kettle connects.
 
-**HomeKit:** expose the entity with the HomeKit Bridge. The Home app shows it as a thermostat with Off / Heat, the target temperature (40–100 °C) and the water temperature. "Hey Siri, set the kettle to 80 degrees" sets the target; "turn on the kettle" starts heating.
+**HomeKit:** expose the entity with the HomeKit Bridge. The Home app shows it as a thermostat with Off / Heat, the target temperature (40–100 °C) and the water temperature. "Hey Siri, heat the kettle to 80 degrees" sets the target and starts heating in one go; "turn on the kettle" heats to the last target.
 
 In automations:
 
