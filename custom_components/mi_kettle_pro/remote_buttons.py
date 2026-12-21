@@ -115,3 +115,15 @@ def plan_keep_warm(status_code: int | None, error_code: int | None, selecting: b
     if status_code in STATUS_KEEP_WARM_CYCLE:
         return [CMD_STOP]
     return [CMD_STOP, CMD_KEEP_WARM]   # during a boil: switch to keep warm
+
+
+def plan_heat(status_code: int | None, error_code: int | None, selecting: bool) -> list[str]:
+    """Commands to start a one-time heat (water_heater.py): always a boil, which
+    Home Assistant stops at the target temperature. Unlike the Boil button this
+    never stops a boil that is already running."""
+    _check(status_code, error_code)
+    if status_code == STATUS_HEATING:
+        return []
+    if status_code == STATUS_IDLE and not selecting:
+        return [CMD_BOIL]
+    return [CMD_STOP, CMD_BOIL]   # keep warm running (or just starting): switch to boiling

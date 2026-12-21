@@ -169,6 +169,7 @@ entity: sensor.kitchen_kettle_status
 | Fault event | event | `fault`, `fault_cleared`; attributes `error`, `raw_code`, `temperature` |
 | Boil | button | patched firmware only (v12; created once the kettle reports it): boil when idle, stop when boiling, switch from keep warm to boiling ([doc](doc/patched-firmware-buttons.md)) |
 | Keep warm | button | patched firmware only (v12): keep warm at the active preset when idle, off when keeping warm, switch from boiling to keep warm |
+| Heat to temperature | water_heater | patched firmware 4.1.0_P004 only (v12): heat once to 40–100 °C, then off. Shows in HomeKit as a thermostat ([doc](doc/patched-firmware-buttons.md#heat-to-temperature-homekit-and-siri)) |
 | Connected | binary_sensor (diagnostic) | BLE link up and logged in. A disconnect can mean a lifted kettle, a power cut, range or another client |
 | Active preset, Warm mode (raw), Memory, Cycle complete, Firmware version | sensor (diagnostic) | raw firmware fields |
 | Signal strength | sensor (diagnostic, disabled by default) | advertisement RSSI |

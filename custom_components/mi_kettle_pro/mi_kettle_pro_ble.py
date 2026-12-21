@@ -63,6 +63,7 @@ from .remote_buttons import (
     STOP_TIMEOUT_S,
     ButtonError,
     plan_boil,
+    plan_heat,
     plan_keep_warm,
     supported_commands,
     tagged_write,
@@ -236,6 +237,32 @@ class MiKettleProDevice(KettleDevice):
         """
         if button not in (BUTTON_BOIL, BUTTON_KEEP_WARM):
             raise ValueError(f"unknown button: {button}")
+        await self._run_plan(button, plan_boil if button == BUTTON_BOIL else plan_keep_warm)
+
+    async def start_heat(self):
+        """Start a boil for a one-time heat (water_heater.py stops it at the
+        target). Does nothing if a boil is already running."""
+        await self._run_plan("heat", plan_heat)
+
+    async def stop_heat(self) -> bool:
+        """Stop heating or keeping warm. A stop that lands in the same firmware
+        loop pass as a state change can be lost, so it is sent once more if the
+        kettle doesn't go idle. True if the kettle reports idle afterwards."""
+        async with self._button_lock:
+            if not self.is_login:
+                raise ButtonError("The kettle is not connected")
+            if CMD_STOP not in self.remote_commands:
+                raise ButtonError("This needs the patched firmware 4.1.0_P004")
+            for _ in range(2):
+                if self.status and self.status.status_code == STATUS_IDLE:
+                    return True
+                await self._send_remote(CMD_STOP)
+                self._keep_warm_sent = None
+                if await self._wait_status(lambda c: c == STATUS_IDLE, STOP_TIMEOUT_S):
+                    return True
+            return False
+
+    async def _run_plan(self, what: str, planner):
         async with self._button_lock:
             if not self.is_login:
                 raise ButtonError("The kettle is not connected")
@@ -247,14 +274,14 @@ class MiKettleProDevice(KettleDevice):
                 and time.monotonic() - self._keep_warm_sent < SELECTION_WINDOW_S
             )
             err = status.error_code if status else None
-            plan = (plan_boil if button == BUTTON_BOIL else plan_keep_warm)(code, err, selecting)
+            plan = planner(code, err, selecting)
             missing = set(plan) - self.remote_commands
             if missing:
                 raise ButtonError(
                     f"Firmware {self.sw_version or 'unknown'} can't {' / '.join(sorted(missing))}; "
                     "this needs the patched firmware 4.1.0_P004"
                 )
-            _LOGGER.debug("%s pressed at status %s: sending %s", button, code, plan or "nothing")
+            _LOGGER.debug("%s at status %s: sending %s", what, code, plan or "nothing")
             for i, cmd in enumerate(plan):
                 await self._send_remote(cmd)
                 # Wait until the status shows the change (the kettle needs ~0.3-1 s),

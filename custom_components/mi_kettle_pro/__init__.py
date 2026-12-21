@@ -20,6 +20,7 @@ _PLATFORMS: list[Platform] = [
     Platform.SELECT,
     Platform.SWITCH,
     Platform.EVENT,
+    Platform.WATER_HEATER,
 ]
 
 # Lovelace card bundled with the integration — served and auto-loaded so no

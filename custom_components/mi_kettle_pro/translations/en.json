@@ -322,6 +322,11 @@
       "stop": {
         "name": "Stop"
       }
+    },
+    "water_heater": {
+      "heat_to_temperature": {
+        "name": "Heat to temperature"
+      }
     }
   },
   "options": {

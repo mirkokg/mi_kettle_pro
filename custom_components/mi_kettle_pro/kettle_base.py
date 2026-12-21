@@ -180,6 +180,12 @@ class KettleDevice:
     async def press_button(self, button: str):
         raise NotImplementedError
 
+    async def start_heat(self):
+        raise NotImplementedError
+
+    async def stop_heat(self) -> bool:
+        raise NotImplementedError
+
     @property
     def reboil(self) -> bool:
         return bool(self.status and self.status.reboil)

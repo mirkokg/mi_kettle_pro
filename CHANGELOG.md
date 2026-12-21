@@ -2,6 +2,11 @@
 
 Notable changes to this integration. Full notes for each version are on the [releases page](https://github.com/mirkokg/mi_kettle_pro/releases).
 
+## [0.12.0] - 2026-12-21
+
+### Added
+- Mi Smart Kettle Pro (v12) with the patched firmware 4.1.0_P004: **Heat to temperature** (`water_heater`). Heats the water once to 40–100 °C and turns itself off; presets stay untouched. Through the HomeKit Bridge it shows as a thermostat, so the Home app and Siri can heat the kettle to a temperature.
+
 ## [0.11.2] - 2026-12-21
 
 Dashboard card only.

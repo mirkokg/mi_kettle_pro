@@ -56,6 +56,34 @@ action:
 
 Your entity ids depend on the device name. Make sure there is enough water in the kettle.
 
+## Heat to temperature (HomeKit and Siri)
+
+With firmware 4.1.0_P004 the kettle also gets a **Heat to temperature** entity (`water_heater`). It heats the water once to a temperature you choose, 40–100 °C, and then turns itself off:
+
+- Set the temperature and switch it on (operation mode **Electric**, or `water_heater.turn_on`).
+- Home Assistant starts a boil and sends stop as soon as the water reaches the target. The entity then goes back to **Off** by itself. At 100 °C it is a normal boil that the kettle ends itself.
+- It does not use keep warm, so your presets and the active preset stay as they are, and any temperature works, not only the five presets.
+- If the water is already at or above the target, nothing happens.
+- Lifting the kettle, pressing its button or a fault ends the heat (Off). Switching it off stops the kettle.
+- The temperature reading lags the water a little, so it can end 1–3 °C above the target.
+- If Home Assistant restarts while heating, the kettle just finishes its boil.
+
+**HomeKit:** expose the entity with the HomeKit Bridge. The Home app shows it as a thermostat with Off / Heat, the target temperature (40–100 °C) and the water temperature. "Hey Siri, set the kettle to 80 degrees" sets the target; "turn on the kettle" starts heating.
+
+In automations:
+
+```yaml
+action:
+  - action: water_heater.set_temperature
+    target:
+      entity_id: water_heater.mi_kettle_pro_heat_to_temperature
+    data:
+      temperature: 80
+  - action: water_heater.turn_on
+    target:
+      entity_id: water_heater.mi_kettle_pro_heat_to_temperature
+```
+
 ## How it works
 
 The patched firmware watches the second byte of the `AA01` setting (`warmMode`). A write with a tag in the upper bits makes the firmware press a button internally. It then removes the tag, so the setting saved to the kettle stays your normal `warmMode` value.
